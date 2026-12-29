@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Customize these for search engines and browser tabs. -->
+  <title>Your Name | Portfolio</title>
+  <meta
+    name="description"
+    content="Personal website, projects, and résumé of Your Name."
+  >
+
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#home" id="brand">Your Name</a>
+
+      <nav aria-label="Main navigation">
+        <a href="#about">About</a>
+        <a href="#experience">Experience</a>
+        <a href="#projects">Projects</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <button
+        class="theme-toggle"
+        id="theme-toggle"
+        type="button"
+        aria-label="Dark mode"
+        aria-pressed="false"
+        hidden
+      >
+        Dark mode
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero container" id="home" aria-labelledby="hero-name">
+      <p class="eyebrow" id="hero-eyebrow">Welcome to my website</p>
+      <h1 id="hero-name">Your Name</h1>
+      <p class="hero-role" id="hero-role"></p>
+      <p class="hero-summary" id="hero-summary"></p>
+
+      <div class="button-row">
+        <a class="button button-primary" href="#projects">
+          Explore my work <span aria-hidden="true">↗</span>
+        </a>
+        <a class="button button-secondary" id="resume-link" hidden>
+          View résumé (PDF)
+        </a>
+      </div>
+
+      <div class="hero-decoration" aria-hidden="true"></div>
+    </section>
+
+    <div class="container">
+      <section class="page-section" id="about" aria-labelledby="about-title">
+        <p class="eyebrow">A little introduction</p>
+        <h2 id="about-title">About me</h2>
+        <div class="card" id="about-content"></div>
+      </section>
+
+      <section
+        class="page-section"
+        id="experience"
+        aria-labelledby="experience-title"
+      >
+        <p class="eyebrow">What I've been doing</p>
+        <h2 id="experience-title">Experience</h2>
+        <div class="stack" id="experience-list"></div>
+      </section>
+
+      <section
+        class="page-section"
+        id="projects"
+        aria-labelledby="projects-title"
+      >
+        <p class="eyebrow">Things I've built</p>
+        <h2 id="projects-title">Selected projects</h2>
+        <div class="grid" id="project-list"></div>
+      </section>
+
+      <section class="page-section" aria-labelledby="skills-title">
+        <p class="eyebrow">My toolkit</p>
+        <h2 id="skills-title">Skills</h2>
+        <ul class="tags" id="skill-list"></ul>
+      </section>
+
+      <section
+        class="page-section"
+        id="contact"
+        aria-labelledby="contact-title"
+      >
+        <p class="eyebrow">Let's connect</p>
+        <h2 id="contact-title">Get in touch</h2>
+
+        <div class="card">
+          <p id="contact-message"></p>
+          <div class="button-row" id="contact-links"></div>
+        </div>
+      </section>
+    </div>
+
+    <noscript>
+      <p class="container">
+        This starter site uses JavaScript to display its portfolio content.
+        Please enable JavaScript to view it.
+      </p>
+    </noscript>
+  </main>
+
+  <footer class="container site-footer">
+    <p id="copyright"></p>
+    <a href="#home">Back to top ↑</a>
+  </footer>
+</body>
+</html>
