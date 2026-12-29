@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <!-- Customize these for search engines and browser tabs. -->
   <title>Your Name | Portfolio</title>
   <meta
     name="description"
@@ -22,12 +21,9 @@
     <div class="container header-inner">
       <a class="brand" href="#home" id="brand">Your Name</a>
 
-      <nav aria-label="Main navigation">
-        <a href="#about">About</a>
-        <a href="#experience">Experience</a>
-        <a href="#projects">Projects</a>
-        <a href="#contact">Contact</a>
-      </nav>
+      <span class="header-caption" aria-hidden="true">
+        Personal portfolio / Index
+      </span>
 
       <button
         class="theme-toggle"
@@ -43,82 +39,191 @@
   </header>
 
   <main id="main">
-    <section class="hero container" id="home" aria-labelledby="hero-name">
-      <p class="eyebrow" id="hero-eyebrow">Welcome to my website</p>
-      <h1 id="hero-name">Your Name</h1>
-      <p class="hero-role" id="hero-role"></p>
-      <p class="hero-summary" id="hero-summary"></p>
+    <section
+      class="hero container"
+      id="home"
+      aria-labelledby="hero-name"
+    >
+      <div class="hero-copy">
+        <p class="eyebrow" id="hero-eyebrow">
+          Welcome to my website
+        </p>
 
-      <div class="button-row">
-        <a class="button button-primary" href="#projects">
-          Explore my work <span aria-hidden="true">↗</span>
-        </a>
-        <a class="button button-secondary" id="resume-link" hidden>
-          View résumé (PDF)
-        </a>
+        <h1 id="hero-name">Your Name</h1>
+
+        <p class="hero-role" id="hero-role"></p>
+        <p class="hero-summary" id="hero-summary"></p>
+
+        <div class="button-row">
+          <a
+            class="button button-primary"
+            id="explore-link"
+            href="#projects"
+          >
+            Explore my work
+          </a>
+
+          <a
+            class="button button-secondary"
+            id="resume-link"
+            hidden
+          >
+            View résumé (PDF)
+          </a>
+        </div>
       </div>
 
-      <div class="hero-decoration" aria-hidden="true"></div>
+      <div class="hero-index" aria-hidden="true">
+        <span>PORTFOLIO</span>
+        <span id="hero-year"></span>
+        <span>SELECT / READ / CONNECT</span>
+      </div>
     </section>
 
-    <div class="container">
-      <section class="page-section" id="about" aria-labelledby="about-title">
-        <p class="eyebrow">A little introduction</p>
-        <h2 id="about-title">About me</h2>
-        <div class="card" id="about-content"></div>
-      </section>
-
-      <section
-        class="page-section"
-        id="experience"
-        aria-labelledby="experience-title"
+    <div class="container workspace" id="workspace" hidden>
+      <aside
+        class="selector"
+        aria-labelledby="selector-title"
       >
-        <p class="eyebrow">What I've been doing</p>
-        <h2 id="experience-title">Experience</h2>
-        <div class="stack" id="experience-list"></div>
-      </section>
-
-      <section
-        class="page-section"
-        id="projects"
-        aria-labelledby="projects-title"
-      >
-        <p class="eyebrow">Things I've built</p>
-        <h2 id="projects-title">Selected projects</h2>
-        <div class="grid" id="project-list"></div>
-      </section>
-
-      <section class="page-section" aria-labelledby="skills-title">
-        <p class="eyebrow">My toolkit</p>
-        <h2 id="skills-title">Skills</h2>
-        <ul class="tags" id="skill-list"></ul>
-      </section>
-
-      <section
-        class="page-section"
-        id="contact"
-        aria-labelledby="contact-title"
-      >
-        <p class="eyebrow">Let's connect</p>
-        <h2 id="contact-title">Get in touch</h2>
-
-        <div class="card">
-          <p id="contact-message"></p>
-          <div class="button-row" id="contact-links"></div>
+        <div class="selector-heading">
+          <h2 id="selector-title">Section index</h2>
+          <span class="index-counter" id="index-counter"></span>
         </div>
-      </section>
+
+        <p class="selector-help" id="disk-help">
+          Select a notch, drag or swipe the disk, or use the arrow keys.
+        </p>
+
+        <div
+          class="disk-stage"
+          id="disk-stage"
+          role="group"
+          aria-label="Rotating section selector"
+          aria-describedby="disk-help"
+          tabindex="0"
+        >
+          <!-- Fixed marker: it does not rotate with the disk. -->
+          <div class="read-head" aria-hidden="true">
+            <span class="read-head-line"></span>
+            <span class="read-head-caption">READ</span>
+          </div>
+
+          <!--
+            JavaScript rotates this element.
+
+            Without an image, .disk-surface remains a plain,
+            flat square. No illustrated disk or SVG is generated.
+          -->
+          <div class="disk-rotor" id="disk-rotor">
+            <div class="disk-surface">
+              <img
+                class="disk-image"
+                id="disk-image"
+                alt=""
+                draggable="false"
+                hidden
+              >
+
+              <div class="disk-label">
+                <span class="disk-label-caption" aria-hidden="true">
+                  SECTION
+                </span>
+
+                <span class="disk-label-title" id="disk-title">
+                  Select a section
+                </span>
+
+                <span class="disk-label-number" id="disk-number"></span>
+              </div>
+            </div>
+
+            <!--
+              One keyboard-accessible notch button per enabled
+              section is generated from SITE.sections.
+            -->
+            <nav
+              class="disk-notches"
+              id="disk-notches"
+              aria-label="Portfolio sections"
+            ></nav>
+          </div>
+        </div>
+
+        <div class="selector-readout" aria-hidden="true">
+          <span>ACTIVE SECTION</span>
+          <span id="selector-readout">—</span>
+        </div>
+
+        <p
+          class="visually-hidden"
+          id="navigation-status"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        ></p>
+      </aside>
+
+      <div class="panel-column">
+        <!--
+          Keep this wrapper in place. JavaScript replaces its
+          contents only after the outgoing animation finishes.
+        -->
+        <section
+          class="page-section section-panel"
+          id="section-panel"
+          aria-labelledby="panel-title"
+          aria-busy="false"
+          tabindex="-1"
+        >
+          <header class="panel-heading">
+            <p class="eyebrow" id="panel-eyebrow"></p>
+            <h2 id="panel-title"></h2>
+            <p class="panel-description" id="panel-description" hidden></p>
+          </header>
+
+          <div class="panel-body" id="panel-body"></div>
+        </section>
+
+        <p
+          class="site-error"
+          id="site-error"
+          role="alert"
+          hidden
+        ></p>
+      </div>
     </div>
 
     <noscript>
-      <p class="container">
-        This starter site uses JavaScript to display its portfolio content.
-        Please enable JavaScript to view it.
-      </p>
+      <section
+        class="container noscript-fallback"
+        aria-labelledby="noscript-title"
+      >
+        <h2 id="noscript-title">About me</h2>
+
+        <p>
+          Hi! I'm a student at the University of Michigan exploring
+          the intersection of technology and creativity.
+        </p>
+
+        <p>
+          Outside of class, I enjoy working on personal projects,
+          meeting new people, and finding new things to learn.
+        </p>
+
+        <p>
+          This starter site uses JavaScript to display its portfolio
+          content. Please enable JavaScript to view it.
+        </p>
+
+        <p>
+          <a href="mailto:you@example.com">Email me</a>
+        </p>
+      </section>
     </noscript>
   </main>
 
   <footer class="container site-footer">
-    <p id="copyright"></p>
+    <p id="copyright">Your Name</p>
     <a href="#home">Back to top ↑</a>
   </footer>
 </body>
