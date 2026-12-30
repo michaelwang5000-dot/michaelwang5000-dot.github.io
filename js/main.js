@@ -1116,33 +1116,38 @@ function commitSection(index, options = {}) {
   setText("receiver-status", `Reading / ${sections[index].nav}`);
 
   const startAngle = state.angle;
-  const speed = state.velocity;
+  const startSpeed = state.velocity;
   const canonical = -index * 360 / sections.length;
-  const requestedTime = instant ? 0 : duration("--duration-brake");
 
-  if (requestedTime <= 0 || reducedMotion.matches) {
+  if (instant || reducedMotion.matches) {
     state.angle += modulo(canonical - state.angle + 180, 360) - 180;
     state.velocity = 0;
     state.intensity = 0;
+
     paintMotion(performance.now());
     revealFolder(index, version, opener);
     return;
   }
 
-  let time = requestedTime;
-  let target;
-  let positionAt;
-  let velocityAt;
+  const landingTime = 1080;
+  const totalTime = 1200;
 
-  if (Math.abs(speed) > 0.03) {
-    const direction = Math.sign(speed);
-    const magnitude = Math.abs(speed);
+  let target;
+  let tangent;
+
+  if (Math.abs(startSpeed) > 0.03) {
+    const direction = Math.sign(startSpeed);
 
     let distance = direction > 0
       ? modulo(canonical - startAngle, 360)
       : modulo(startAngle - canonical, 360);
 
-    const minimumDistance = magnitude * requestedTime / 2;
+    /*
+      Enough travel to preserve current velocity without reversing.
+      Full rotations affect distance, not duration.
+    */
+    const minimumDistance =
+      Math.abs(startSpeed) * landingTime / 2;
 
     if (distance < minimumDistance) {
       distance += Math.ceil(
@@ -1151,49 +1156,53 @@ function commitSection(index, options = {}) {
     }
 
     distance = Math.max(distance, 1);
-    time = 2 * distance / magnitude;
     target = startAngle + direction * distance;
-
-    /*
-      Velocity follows 1 - smoothstep(t).
-      Acceleration begins and ends at zero.
-      Its integral preserves the starting speed and exact landing.
-    */
-    positionAt = (t) =>
-      startAngle +
-      speed * time * (t - t ** 3 + 0.5 * t ** 4);
-
-    velocityAt = (t) =>
-      speed * (1 - t * t * (3 - 2 * t));
+    tangent = startSpeed * landingTime;
   } else {
-    const delta =
+    target =
+      startAngle +
       modulo(canonical - startAngle + 180, 360) - 180;
 
-    target = startAngle + delta;
-
-    positionAt = (t) =>
-      startAngle + delta * t * t * (3 - 2 * t);
-
-    velocityAt = (t) =>
-      delta * (6 * t - 6 * t * t) / time;
+    tangent = 0;
   }
 
+  const travel = target - startAngle;
   const started = performance.now();
   const initialIntensity = state.intensity;
 
   function frame(now) {
     if (version !== state.version) return;
 
-    const t = clamp((now - started) / time, 0, 1);
-    const smooth = t * t * (3 - 2 * t);
+    const elapsed = now - started;
+    const t = clamp(elapsed / landingTime, 0, 1);
 
-    state.angle = positionAt(t);
-    state.velocity = velocityAt(t);
-    state.intensity = initialIntensity * (1 - smooth);
+    const t2 = t * t;
+    const t3 = t2 * t;
+
+    if (elapsed < landingTime) {
+      state.angle =
+        startAngle +
+        travel * (-2 * t3 + 3 * t2) +
+        tangent * (t3 - 2 * t2 + t);
+
+      state.velocity =
+        (
+          travel * (-6 * t2 + 6 * t) +
+          tangent * (3 * t2 - 4 * t + 1)
+        ) / landingTime;
+
+      state.intensity =
+        initialIntensity * (1 - t2 * (3 - 2 * t));
+    } else {
+      state.angle = target;
+      state.velocity = 0;
+      state.intensity = 0;
+      setText("receiver-status", `Settling / ${sections[index].nav}`);
+    }
 
     paintMotion(now);
 
-    if (t < 1) {
+    if (elapsed < totalTime) {
       state.frame = requestAnimationFrame(frame);
     } else {
       state.frame = 0;
