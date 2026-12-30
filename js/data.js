@@ -9,9 +9,9 @@
    ========================================================== */
 
 export const assets = {
-  diskDark: "assets/disk-dark.png",
-  diskLight: "assets/disk-light.png",
-  logo: "assets/wang-tao-logo.png",
+  diskDark: "assets/FM_floppydisk.png",
+  diskLight: "assets/FM_floppydisk.png",
+  logo: "assets/王涛HollowBorderVertical.png",
 };
 
 /* ==========================================================
