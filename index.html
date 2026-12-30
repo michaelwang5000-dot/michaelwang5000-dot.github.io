@@ -3,220 +3,109 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
 
-  <title>Your Name | Portfolio</title>
+  <title>Michael Wang | Portfolio</title>
   <meta
     name="description"
-    content="Personal website, projects, and résumé of Your Name."
+    content="Michael Wang's portfolio: electrical engineering, PCB design, and illustration."
   >
 
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/radio-vertical.css">
-  <link rel="stylesheet" href="css/enhancements.css">
   <link rel="stylesheet" href="css/illustrations.css">
-  
-  <script type="module" src="js/main.js?v=free-tuner-1"></script>
-  <script type="module" src="js/radio-vertical.js"></script>
-  <script type="module" src="js/enhancements.js"></script>
+
+  <!--
+    One GUI controller only.
+    Do not load radio-vertical.js or enhancements.js here.
+  -->
+  <script type="module" src="js/main.js?v=instrument-1"></script>
 </head>
 
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <div class="site-shell" id="site-shell">
-    <header class="site-header">
-      <div class="container header-inner">
-        <a class="brand" href="#home" aria-label="Portfolio home">
-          <span class="brand-logo-slot" aria-hidden="true">
-            <img
-              id="brand-logo"
-              class="brand-logo"
-              alt=""
-              width="48"
-              height="48"
-              hidden
-            >
-          </span>
-          <span id="brand-name">Your Name</span>
-        </a>
-
-        <div class="header-controls">
-          <span class="header-caption">
-            Personal portfolio / Receiver
-          </span>
-
-          <button
-            id="theme-toggle"
-            class="utility-button"
-            type="button"
-            aria-label="Dark mode"
-            aria-pressed="false"
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#home" aria-label="Portfolio home">
+        <span class="brand-logo-slot" aria-hidden="true">
+          <img
+            id="brand-logo"
+            class="brand-logo"
+            width="64"
+            height="64"
+            alt=""
             hidden
           >
-            Dark mode
-          </button>
+        </span>
+        <span id="brand-name">Michael Wang</span>
+      </a>
+
+      <div class="header-readout" aria-hidden="true">
+        <span class="header-rule"></span>
+        <span>PERSONAL ARCHIVE</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero container" id="home" aria-labelledby="hero-name">
+      <div class="hero-copy">
+        <p class="eyebrow" id="hero-eyebrow"></p>
+        <h1 id="hero-name">Michael Wang</h1>
+        <p class="hero-role" id="hero-role"></p>
+        <p class="hero-summary" id="hero-summary"></p>
+
+        <div class="button-row">
+          <a class="button button-primary" id="explore-link" href="#projects">
+            Explore my work
+          </a>
+          <a class="button" id="resume-link" hidden>
+            View résumé (PDF)
+          </a>
         </div>
       </div>
-    </header>
 
-    <main id="main">
-      <section
-        class="hero container"
-        id="home"
-        aria-labelledby="hero-name"
-      >
-        <div class="hero-copy">
-          <p class="eyebrow" id="hero-eyebrow">
-            Welcome to my website
-          </p>
+      <div class="year-module">
+        <span class="instrument-label">Current year</span>
+        <div
+          id="year-counter"
+          class="year-counter"
+          role="img"
+          aria-label="Current year"
+        ></div>
+      </div>
+    </section>
 
-          <h1 id="hero-name">Your Name</h1>
-
-          <p class="hero-role" id="hero-role"></p>
-          <p class="hero-summary" id="hero-summary"></p>
-
-          <div class="button-row">
-            <a
-              class="button button-primary"
-              id="explore-link"
-              href="#projects"
-            >
-              Explore my work
-            </a>
-
-            <a class="button" id="resume-link" hidden>
-              View résumé (PDF)
-            </a>
-          </div>
+    <section
+      class="workspace container"
+      id="receiver"
+      aria-label="Portfolio section tuner"
+      hidden
+    >
+      <aside class="radio" id="radio" aria-label="Section navigation">
+        <div class="radio-top">
+          <span class="instrument-label">FM / INDEX</span>
+          <span class="instrument-label" id="station-count"></span>
         </div>
 
-        <div class="year-module">
-          <span class="instrument-label">
-            Portfolio / Current year
-          </span>
-
-          <div
-            class="year-counter"
-            id="year-counter"
-            role="img"
-            aria-label="Current year"
-          ></div>
-
-          <span class="instrument-label">
-            Select / Tune / Connect
-          </span>
-        </div>
-      </section>
-
-      <section
-        class="receiver container"
-        id="receiver"
-        aria-labelledby="receiver-title"
-        hidden
-      >
-        <header class="receiver-header">
-          <h2 id="receiver-title">Portfolio receiver</h2>
-
-          <div class="receiver-status">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span id="receiver-status">Standby</span>
-          </div>
-        </header>
-
-        <div class="disk-bay">
-          <div
-            class="signal-field"
-            id="signal-field"
-            aria-hidden="true"
-          >
-            <div class="signal-baseline"></div>
-            <div class="signal-layers" id="signal-layers"></div>
-          </div>
-
-          <div
-            class="disk-stage"
-            id="disk-stage"
-            role="group"
-            aria-label="Spinning portfolio disk"
-          >
-            <div class="disk-stack">
-              <!-- One disk only: no ghost images or blur layers. -->
-              <div class="disk-rotor" id="disk-rotor">
-                <div class="disk-surface" id="disk-surface">
-                  <img
-                    id="disk-image"
-                    class="disk-image"
-                    alt=""
-                    draggable="false"
-                    hidden
-                  >
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="disk-caption">
-            <span class="instrument-label">Media / Portfolio</span>
-
-            <button
-              class="utility-button"
-              id="spin-toggle"
-              type="button"
-              hidden
-            >
-              Pause disk
-            </button>
-          </div>
-        </div>
-
-        <section
-          class="radio"
-          id="radio"
-          aria-labelledby="radio-title"
-        >
-          <header class="radio-header">
-            <h3 id="radio-title">Tune a section</h3>
-            <span class="radio-band">FM / INDEX</span>
-          </header>
-
-          <p class="radio-help" id="radio-help">
-            Drag the red bar to browse sections, then press Tune in.
-          </p>
-
-          <div class="radio-scale">
-            <div class="frequency-row" aria-hidden="true">
-              <span>88</span>
-              <span>92</span>
-              <span>96</span>
-              <span>100</span>
-              <span>104</span>
-              <span>108</span>
-            </div>
-
-            <div
-              class="scale-ticks"
-              id="scale-ticks"
-              aria-hidden="true"
-            ></div>
+        <div class="tuner-body">
+          <div class="radio-scale" id="radio-scale">
+            <div class="frequency-row" id="frequency-row" aria-hidden="true"></div>
+            <div class="scale-ticks" id="scale-ticks" aria-hidden="true"></div>
 
             <label class="visually-hidden" for="tuning-range">
-              Browse portfolio stations
+              Preview a portfolio section
             </label>
 
-            <!--
-              Fractional values let the marker move freely.
-              JavaScript highlights the nearest station.
-              Moving this control does not open a folder.
-            -->
             <input
-              class="tuning-range"
               id="tuning-range"
+              class="tuning-range"
               type="range"
               min="0"
               max="4"
               step="0.001"
               value="0"
-              aria-describedby="radio-help"
+              aria-describedby="tuner-accessibility-help"
             >
 
             <div class="tuning-marker-track" aria-hidden="true">
@@ -224,90 +113,132 @@
             </div>
           </div>
 
-          <nav
-            class="station-list"
-            id="station-list"
-            aria-label="Portfolio stations"
-          ></nav>
+          <div class="station-frame">
+            <nav
+              class="station-list"
+              id="station-list"
+              aria-label="Portfolio sections"
+            ></nav>
 
-          <footer class="radio-footer">
-            <output
-              id="station-readout"
-              for="tuning-range"
-              class="station-readout"
-            >
-              Select a station
-            </output>
+            <!--
+              Persistent frame follows the highlighted section.
+              Its individual rules animate with transforms.
+            -->
+            <div class="station-bracket" id="station-bracket" aria-hidden="true">
+              <span class="bracket-edge bracket-top"></span>
+              <span class="bracket-edge bracket-left"></span>
+              <span class="bracket-edge bracket-bottom"></span>
+              <span class="bracket-edge bracket-right"></span>
+            </div>
+          </div>
+        </div>
 
-            <button
-              class="button button-primary"
-              id="open-station"
-              type="button"
-            >
-              Tune in
-            </button>
-          </footer>
-        </section>
+        <p id="tuner-accessibility-help" class="visually-hidden">
+          Drag to preview and release to snap to the nearest section.
+          Select opens the highlighted section.
+          Clicking a section name opens it directly.
+        </p>
 
-        <p
-          id="navigation-status"
-          class="visually-hidden"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        ></p>
+        <div class="radio-footer">
+          <output
+            class="station-readout"
+            id="station-readout"
+            for="tuning-range"
+          ></output>
 
-        <p
-          id="site-error"
-          class="site-error"
-          role="alert"
-          hidden
-        ></p>
+          <button class="button button-primary" id="open-station" type="button">
+            Select
+          </button>
+        </div>
+      </aside>
+
+      <div class="memory-field" id="memory-field">
+        <!-- User-supplied artwork. No generated image or SVG. -->
+        <div class="art-field" id="art-field" aria-hidden="true" hidden>
+          <img id="background-image" class="background-image" alt="">
+          <div class="art-tint"></div>
+          <span class="art-edge art-edge-top"></span>
+          <span class="art-edge art-edge-bottom"></span>
+        </div>
+
+        <div class="signal-field" id="signal-field" aria-hidden="true">
+          <div class="signal-baseline"></div>
+          <div class="signal-layers" id="signal-layers"></div>
+        </div>
+
+        <div class="disk-stage">
+          <div class="disk-rotor" id="disk-rotor">
+            <div class="disk-surface" id="disk-surface">
+              <img id="disk-image" class="disk-image" alt="" draggable="false" hidden>
+            </div>
+          </div>
+        </div>
+
+        <div class="instrument-overlay" aria-hidden="true">
+          <div class="leader leader-one"><span></span></div>
+          <div class="leader leader-two"><span></span></div>
+
+          <div class="memory-readout memory-readout-top">
+            <span class="instrument-label">CHANNEL</span>
+            <strong id="channel-readout">01</strong>
+          </div>
+
+          <div class="memory-readout memory-readout-bottom">
+            <span class="instrument-label">MEDIA / SECTION FILE</span>
+            <span id="receiver-status">Standby</span>
+          </div>
+
+          <div class="calibration-mark" id="calibration-mark"></div>
+        </div>
+      </div>
+
+      <p
+        id="navigation-status"
+        class="visually-hidden"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      ></p>
+    </section>
+
+    <noscript>
+      <section class="container noscript-fallback">
+        <h2>About me</h2>
+        <p>
+          I'm a student at the University of Michigan studying Electrical Engineering.
+        </p>
+        <p>
+          Outside of class, I enjoy working on personal projects, reading books,
+          watching shows, and illustrating.
+        </p>
+        <p>Enable JavaScript to browse the interactive portfolio.</p>
+        <a href="mailto:michaelwang5000@gmail.com">Email me</a>
       </section>
+    </noscript>
+  </main>
 
-      <noscript>
-        <section class="container noscript-fallback">
-          <h2>About me</h2>
+  <footer class="container site-footer">
+    <p id="copyright">Michael Wang</p>
+  </footer>
 
-          <p>
-            Hi! I'm a student at the University of Michigan exploring
-            the intersection of technology and creativity.
-          </p>
+  <dialog class="folder-dialog" id="folder-dialog" aria-labelledby="folder-title">
+    <div class="folder-frame" id="folder-frame">
+      <div
+        class="folder-resizer"
+        id="folder-resizer"
+        role="separator"
+        aria-label="Resize section folder"
+        aria-orientation="vertical"
+        tabindex="0"
+      ></div>
 
-          <p>
-            Outside of class, I enjoy working on personal projects,
-            meeting new people, and finding new things to learn.
-          </p>
-
-          <p>
-            This starter site uses JavaScript to display its portfolio
-            content. Please enable JavaScript to view it.
-          </p>
-
-          <a href="mailto:you@example.com">Email me</a>
-        </section>
-      </noscript>
-    </main>
-
-    <footer class="container site-footer">
-      <p id="copyright">Your Name</p>
-      <a href="#home">Back to top ↑</a>
-    </footer>
-  </div>
-
-  <dialog
-    class="folder-dialog"
-    id="folder-dialog"
-    aria-labelledby="folder-title"
-  >
-    <div class="folder-frame">
       <button
         class="folder-tab"
         id="folder-close"
         type="button"
-        aria-label="Tuck away this folder and return to the tuner"
+        aria-label="Close folder and return to portfolio"
       >
-        <span id="folder-tab-label">Folder</span>
+        <span id="folder-tab-label">Section</span>
         <span class="folder-tab-action">Tuck away</span>
       </button>
 
@@ -315,35 +246,47 @@
         <header class="folder-header">
           <div class="folder-heading">
             <p class="eyebrow" id="folder-eyebrow"></p>
-
             <h2 id="folder-title" tabindex="-1"></h2>
-
-            <p
-              class="folder-description"
-              id="folder-description"
-              hidden
-            ></p>
+            <p class="folder-description" id="folder-description" hidden></p>
           </div>
-
           <span class="folder-reference" id="folder-reference"></span>
         </header>
 
         <div class="folder-body" id="folder-body"></div>
 
         <footer class="folder-footer">
-          <span class="instrument-label">
-            Portfolio / Section file
-          </span>
-
-          <button
-            class="utility-button"
-            id="folder-close-bottom"
-            type="button"
-          >
+          <span class="instrument-label">Section file</span>
+          <button class="button" id="folder-close-bottom" type="button">
             Return to tuner
           </button>
         </footer>
       </article>
+    </div>
+  </dialog>
+
+  <!--
+    Displayed only for actual loading/rendering failures.
+    No flashing, synthetic corruption, or automatic dismissal.
+  -->
+  <dialog class="error-dialog" id="error-dialog" aria-labelledby="error-title">
+    <div class="error-blocks" aria-hidden="true">
+      <span></span>
+      <span></span>
+    </div>
+
+    <div class="error-content">
+      <p class="instrument-label">READ ERROR</p>
+      <h2 id="error-title">Unable to load</h2>
+      <p id="error-message"></p>
+
+      <div class="button-row">
+        <button class="button button-primary" id="error-retry" type="button">
+          Retry
+        </button>
+        <button class="button" id="error-return" type="button">
+          Return
+        </button>
+      </div>
     </div>
   </dialog>
 </body>
