@@ -1,5 +1,8 @@
 /* ==========================================================
-   DESIGN TOKENS
+   1. TOKENS
+
+   Motion and dimensions are centralized here.
+   JavaScript also reads these timing/speed settings.
    ========================================================== */
 
 :root {
@@ -11,6 +14,7 @@
   --mustard: #e9a93b;
   --orange: #e4691f;
   --teal: #3fa9a0;
+  --radio-red: #a82720;
 
   --background: var(--black);
   --surface: var(--charcoal);
@@ -18,43 +22,51 @@
   --muted: #b5aa94;
   --line: #63594b;
   --accent: var(--mustard);
-  --secondary-accent: var(--orange);
   --focus: var(--teal);
 
   --button-background: var(--mustard);
   --button-text: var(--black);
-  --tag-background: var(--black);
-  --tag-text: var(--cream);
 
-  --disk-background: var(--mustard);
-  --disk-border: var(--black);
+  --radio-background: var(--cream);
+  --radio-text: var(--black);
+  --radio-line: #827461;
+
+  --folder-background: var(--cream);
+  --folder-surface: #e1d4b8;
+  --folder-text: var(--black);
+  --folder-muted: #5d5143;
+  --folder-line: #827461;
+  --folder-accent: #854000;
+  --folder-focus: #176b64;
 
   --max-width: 1180px;
-  --header-height: 76px;
-  --space-section: clamp(40px, 6vw, 80px);
+  --folder-width: 850px;
+  --disk-size: clamp(240px, 31vw, 420px);
 
   --font-body: system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
-
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono",
     Menlo, monospace;
 
   --ease-in-out: cubic-bezier(.65, 0, .35, 1);
   --ease-out: cubic-bezier(.16, 1, .3, 1);
 
-  --duration-out: 250ms;
-  --duration-in: 500ms;
-  --duration-spin: 900ms;
-  --duration-brake: 1800ms;
+  --duration-tuner: 350ms;
+  --duration-spin: 650ms;
+  --duration-brake: 650ms;
+  --duration-folder-in: 500ms;
+  --duration-folder-out: 250ms;
+  --duration-item: 500ms;
+  --duration-stagger: 55ms;
+  --duration-wave: 900ms;
   --duration-hover: 180ms;
-  --duration-stagger: 65ms;
   --duration-reduced: 80ms;
 
   /*
-    JavaScript reads this value.
-    Degrees per second: 1080 = three full turns per second.
+    Six turns per second.
+    Visual speed depends on display refresh rate and image symmetry.
   */
-  --idle-spin-speed: 1080;
+  --idle-spin-speed: 2160;
 }
 
 @media (prefers-color-scheme: light) {
@@ -66,12 +78,9 @@
     --muted: #5d5143;
     --line: #827461;
     --accent: #854000;
-    --secondary-accent: #963900;
     --focus: #176b64;
     --button-background: var(--black);
     --button-text: var(--cream);
-    --tag-background: var(--cream);
-    --tag-text: var(--black);
   }
 }
 
@@ -83,32 +92,13 @@
   --muted: #5d5143;
   --line: #827461;
   --accent: #854000;
-  --secondary-accent: #963900;
   --focus: #176b64;
   --button-background: var(--black);
   --button-text: var(--cream);
-  --tag-background: var(--cream);
-  --tag-text: var(--black);
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --background: var(--black);
-  --surface: var(--charcoal);
-  --text: var(--cream);
-  --muted: #b5aa94;
-  --line: #63594b;
-  --accent: var(--mustard);
-  --secondary-accent: var(--orange);
-  --focus: var(--teal);
-  --button-background: var(--mustard);
-  --button-text: var(--black);
-  --tag-background: var(--black);
-  --tag-text: var(--cream);
 }
 
 /* ==========================================================
-   BASE
+   2. BASE
    ========================================================== */
 
 *,
@@ -119,7 +109,6 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 24px;
 }
 
 body {
@@ -127,8 +116,11 @@ body {
   background: var(--background);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 16px;
   line-height: 1.65;
+}
+
+body.folder-open {
+  overflow: hidden;
 }
 
 [hidden] {
@@ -136,9 +128,7 @@ body {
 }
 
 button,
-input,
-textarea,
-select {
+input {
   font: inherit;
 }
 
@@ -148,27 +138,21 @@ a {
 }
 
 button {
-  color: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
 }
 
 a {
   color: var(--accent);
   text-underline-offset: 5px;
-  text-decoration-thickness: 1px;
-}
-
-a:hover {
-  text-decoration-thickness: 2px;
 }
 
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 5px;
-}
-
-::selection {
-  background: var(--mustard);
-  color: var(--black);
 }
 
 h1,
@@ -185,28 +169,19 @@ h3 {
 }
 
 h1 {
-  margin-bottom: 24px;
-  font-size: clamp(3.25rem, 8vw, 6.75rem);
-  font-weight: 750;
-  letter-spacing: -0.065em;
+  margin-bottom: 18px;
+  font-size: clamp(2.8rem, 6vw, 5.5rem);
+  letter-spacing: -0.06em;
   overflow-wrap: anywhere;
 }
 
 h2 {
-  margin-bottom: 24px;
   font-size: clamp(2rem, 4vw, 3.25rem);
   letter-spacing: -0.045em;
-  overflow-wrap: anywhere;
 }
 
 h3 {
-  margin-bottom: 12px;
-  font-size: 1.3rem;
-  letter-spacing: -0.02em;
-}
-
-img {
-  max-width: 100%;
+  font-size: 1.25rem;
 }
 
 .container {
@@ -218,8 +193,8 @@ img {
   position: absolute;
   width: 1px;
   height: 1px;
-  padding: 0;
   margin: -1px;
+  padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -230,7 +205,7 @@ img {
   position: absolute;
   top: 12px;
   left: 12px;
-  z-index: 100;
+  z-index: 20;
   min-height: 44px;
   padding: 12px 18px;
   background: var(--cream);
@@ -242,13 +217,45 @@ img {
   transform: translateY(0);
 }
 
+.eyebrow,
+.instrument-label,
+.header-caption,
+.receiver-status,
+.radio-band,
+.radio-help,
+.frequency-row,
+.station-button,
+.station-readout,
+.folder-reference,
+.folder-tab,
+.meta,
+.tags,
+.keyvalue-list dt,
+.site-footer,
+.utility-button {
+  font-family: var(--font-mono);
+}
+
+.eyebrow {
+  margin-bottom: 14px;
+  color: var(--accent);
+  font-size: 0.73rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.instrument-label {
+  color: var(--muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 /* ==========================================================
-   HEADER AND HERO
+   3. HEADER AND LOGO SLOT
    ========================================================== */
 
 .site-header {
-  position: relative;
-  z-index: 5;
   border-bottom: 1px solid var(--line);
 }
 
@@ -257,87 +264,81 @@ img {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 24px;
-  min-height: var(--header-height);
+  gap: 16px;
+  min-height: 88px;
   padding-block: 12px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  gap: 14px;
+  min-height: 48px;
   color: var(--text);
   font-weight: 750;
   text-decoration: none;
 }
 
-.header-caption,
-.hero-index,
-.eyebrow,
-.selector-heading,
-.selector-help,
-.index-counter,
-.read-head-caption,
-.selector-readout,
-.tags,
-.meta,
-.keyvalue-list dt,
-.site-footer {
-  font-family: var(--font-mono);
+.brand-logo-slot {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.brand-logo-slot.has-logo {
+  border-color: transparent;
+}
+
+.brand-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
 }
 
 .header-caption {
   color: var(--muted);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
+  font-size: 0.7rem;
   text-transform: uppercase;
 }
 
-.theme-toggle {
-  min-width: 112px;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  background: var(--surface);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  cursor: pointer;
-}
+/* ==========================================================
+   4. INTRODUCTION AND YEAR COUNTER
+   ========================================================== */
 
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: 32px;
-  padding-block: var(--space-section);
-  border-bottom: 1px solid var(--line);
+  gap: 40px;
+  padding-block: 48px 32px;
 }
 
 .hero-copy {
   min-width: 0;
 }
 
-.eyebrow {
-  margin-bottom: 16px;
-  color: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .hero-role {
   max-width: 720px;
-  margin-bottom: 18px;
-  font-size: clamp(1.25rem, 2.7vw, 1.8rem);
+  margin-bottom: 14px;
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
   line-height: 1.4;
 }
 
 .hero-summary {
-  max-width: 640px;
-  margin-bottom: 30px;
+  max-width: 650px;
+  margin-bottom: 24px;
   color: var(--muted);
 }
 
@@ -346,397 +347,590 @@ img {
   display: none;
 }
 
-.hero-index {
+.year-module {
   display: grid;
-  gap: 10px;
-  padding-left: 20px;
+  gap: 12px;
+  padding-left: 24px;
   border-left: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.68rem;
 }
 
-.hero-index span:nth-child(2) {
-  color: var(--secondary-accent);
-  font-size: 1.4rem;
+.year-counter {
+  display: flex;
+  border: 1px solid var(--radio-line);
+  background: var(--radio-background);
+  color: var(--radio-text);
+}
+
+.year-digit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 58px;
+  border-right: 1px solid var(--radio-line);
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.year-digit:last-child {
+  border-right: 0;
+}
+
+.year-digit::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--radio-line);
+  opacity: 0.4;
 }
 
 /* ==========================================================
-   CENTERED SELECTOR
-
-   During the initial idle spin, JavaScript adds .disk-idle.
-   The selector then occupies the center of the viewport.
-
-   After selection, it returns to the centered page layout,
-   with the selected content underneath.
+   5. RECEIVER AND LARGE DISK
    ========================================================== */
 
-.workspace {
+.receiver {
+  padding-bottom: 48px;
+}
+
+.receiver-header {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 48px;
-  padding-block: var(--space-section);
-}
-
-.selector {
-  position: relative;
-  width: min(100%, 400px);
-  min-width: 0;
-}
-
-.panel-column {
-  width: min(100%, 860px);
-  min-width: 0;
-}
-
-body.disk-idle {
-  min-height: 100svh;
-}
-
-body.disk-idle .hero,
-body.disk-idle .panel-column,
-body.disk-idle .site-footer {
-  display: none;
-}
-
-body.disk-idle .workspace {
-  padding: 0;
-  min-height: calc(100svh - var(--header-height));
-}
-
-body.disk-idle .selector {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  z-index: 4;
-  width: min(400px, calc(100vw - 32px));
-  transform: translate(-50%, -50%);
-}
-
-.selector-heading {
-  display: flex;
-  align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 12px;
+  gap: 20px;
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
 
-.selector-heading h2 {
+.receiver-header h2 {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 500;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.index-counter {
-  color: var(--accent);
-  font-size: 0.8rem;
-}
-
-.selector-help {
-  margin: 14px 0 0;
-  color: var(--muted);
-  font-size: 0.72rem;
-}
-
-.selector-readout {
+.receiver-status {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding-block: 14px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  align-items: center;
+  gap: 8px;
   color: var(--muted);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
+  font-size: 0.7rem;
 }
 
-.selector-readout span:last-child {
-  color: var(--text);
-  text-align: right;
+.status-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--teal);
 }
 
-/* ==========================================================
-   DISK
-
-   No rectangle or label overlays the disk.
-   Notches stay in a stationary ring for easy selection.
-   Only the disk itself spins.
-   ========================================================== */
+.disk-bay {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding-block: 32px 20px;
+  overflow: hidden;
+}
 
 .disk-stage {
-  --disk-size: 220px;
-  --notch-radius: 156px;
-  --rotation: 0deg;
-
   position: relative;
-  width: 100%;
-  height: 390px;
-  margin-top: 8px;
-  touch-action: pan-y;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: min(100%, 640px);
+  height: calc(var(--disk-size) * 1.45);
   user-select: none;
-  -webkit-user-select: none;
-  cursor: grab;
-}
-
-.disk-stage.is-dragging {
-  cursor: grabbing;
-}
-
-.disk-stage:focus-visible {
-  outline-offset: 0;
 }
 
 .disk-rotor {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  transform: rotate(var(--rotation));
-  transform-origin: 0 0;
+  width: var(--disk-size);
+  height: var(--disk-size);
+  transform: rotate(0deg);
   will-change: transform;
 }
 
 .disk-surface {
-  position: absolute;
-  top: calc(var(--disk-size) / -2);
-  left: calc(var(--disk-size) / -2);
-  width: var(--disk-size);
-  height: var(--disk-size);
-  overflow: hidden;
-  border: 1px solid var(--disk-border);
-  background: var(--disk-background);
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--black);
+  background: var(--mustard);
 }
 
-/*
-  When an image loads, JavaScript adds .has-disk-image.
-  Transparent image areas then remain transparent.
-*/
-.disk-stage.has-disk-image .disk-surface {
+.disk-surface.has-image {
   border-color: transparent;
   background: transparent;
 }
 
 .disk-image {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
   pointer-events: none;
 }
 
-/* Removes the old rectangle and all text over the image. */
-.disk-label {
-  display: none;
+.disk-caption {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: min(100%, 640px);
 }
 
-/*
-  JavaScript moves the existing notch nav out of the rotor
-  and into the stage, so it does not spin at high speed.
-*/
-.disk-stage > .disk-notches {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-}
+/* ==========================================================
+   6. SIGNAL DISPLAY
 
-.disk-rotor > .disk-notches {
+   Thin HTML bars suggest a radio signal.
+   No SVG, canvas, generated image, or glowing filter.
+   JavaScript assigns --wave-height and --wave-delay.
+   ========================================================== */
+
+.signal-field {
   position: absolute;
   inset: 0;
-  width: 0;
-  height: 0;
-}
-
-.disk-notch {
-  position: absolute;
-  top: -22px;
-  left: -22px;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-
-  transform:
-    rotate(var(--angle))
-    translateY(calc(0px - var(--notch-radius)))
-    rotate(calc(0deg - var(--angle)));
+  pointer-events: none;
+  opacity: 0.15;
+  transition: opacity var(--duration-tuner) var(--ease-out);
 }
 
-.disk-notch::before {
-  content: "";
+.receiver.is-tuning .signal-field {
+  opacity: 0.5;
+}
+
+.signal-baseline {
   position: absolute;
-  top: 5px;
-  left: 21px;
-  width: 2px;
-  height: 12px;
-  background: currentColor;
-  transform: rotate(var(--angle));
-  opacity: 0.65;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--teal);
 }
 
-.notch-label {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
-  background: var(--background);
+.signal-bars {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  height: 230px;
+}
+
+.signal-bar {
+  flex: 0 0 1px;
+  height: var(--wave-height, 80px);
+  background: var(--text);
+  transform: scaleY(0.15);
+  opacity: 0.5;
+}
+
+.receiver.is-tuning .signal-bar {
+  animation:
+    signal-pulse var(--duration-wave) var(--ease-in-out)
+    var(--wave-delay, 0ms) infinite alternate;
+}
+
+@keyframes signal-pulse {
+  from {
+    transform: scaleY(0.15);
+    opacity: 0.25;
+  }
+
+  to {
+    transform: scaleY(1);
+    opacity: 0.8;
+  }
+}
+
+/* ==========================================================
+   7. RADIO TUNER
+   ========================================================== */
+
+.radio {
+  padding: 24px;
+  border: 1px solid var(--radio-line);
+  background: var(--radio-background);
+  color: var(--radio-text);
+}
+
+.radio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.radio-header h3 {
+  margin-bottom: 8px;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.radio-band {
+  font-size: 0.72rem;
+}
+
+.radio-help {
+  margin-bottom: 24px;
+  color: #5d5143;
+  font-size: 0.72rem;
+}
+
+.radio-scale {
+  position: relative;
+  height: 100px;
+  margin-inline: 16px;
+}
+
+.frequency-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: clamp(0.8rem, 2vw, 1.2rem);
   line-height: 1;
 }
 
-/* Compatibility until the updated JavaScript is added. */
-.disk-rotor > .disk-notches .notch-label {
-  transform: rotate(calc(0deg - var(--rotation)));
+.scale-ticks {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  height: 28px;
 }
 
-.disk-notch[aria-current="location"] {
-  color: var(--accent);
+.scale-tick {
+  width: 1px;
+  height: 10px;
+  background: var(--radio-line);
 }
 
-.disk-notch[aria-current="location"] .notch-label {
-  border-color: var(--accent);
+.scale-tick.is-major {
+  height: 22px;
+  background: var(--radio-text);
+}
+
+.tuning-range {
+  position: absolute;
+  top: 18px;
+  left: -16px;
+  width: calc(100% + 32px);
+  height: 64px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.tuning-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--radio-line);
+}
+
+.tuning-range::-moz-range-track {
+  height: 2px;
+  background: var(--radio-line);
+}
+
+.tuning-range::-webkit-slider-thumb {
+  width: 32px;
+  height: 44px;
+  margin-top: -21px;
+  border: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+}
+
+.tuning-range::-moz-range-thumb {
+  width: 32px;
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.tuning-range:focus-visible {
+  outline: 3px solid #176b64;
+  outline-offset: 6px;
+}
+
+.tuning-marker-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 80px;
+  pointer-events: none;
+}
+
+.tuning-marker {
+  position: absolute;
+  top: -8px;
+  left: 0;
+  width: 3px;
+  height: 86px;
+  background: var(--radio-red);
+  transform: translateX(0);
+  will-change: transform;
+}
+
+.station-list {
+  display: grid;
+  grid-template-columns: repeat(var(--station-count, 5), minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--radio-line);
+}
+
+.station-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--radio-text);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.station-button[aria-current="location"] {
+  border-color: var(--radio-red);
+  color: #8e1d18;
+}
+
+.station-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.station-button:focus-visible {
+  outline-color: #176b64;
+}
+
+.radio-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.station-readout {
+  font-size: 0.8rem;
+}
+
+.radio .button-primary {
+  border-color: var(--black);
+  background: var(--black);
+  color: var(--cream);
+}
+
+/* ==========================================================
+   8. SIDE FOLDER AND DIMMED BACKDROP
+   ========================================================== */
+
+.folder-dialog {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(var(--folder-width), calc(100vw - 72px));
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: var(--folder-text);
+
+  --text: var(--folder-text);
+  --muted: var(--folder-muted);
+  --line: var(--folder-line);
+  --surface: var(--folder-surface);
+  --accent: var(--folder-accent);
+  --focus: var(--folder-focus);
+  --button-background: var(--black);
+  --button-text: var(--cream);
+}
+
+.folder-dialog::backdrop {
+  background: rgb(0 0 0 / 68%);
+}
+
+.folder-dialog.is-opening::backdrop {
+  animation:
+    backdrop-in var(--duration-folder-in) var(--ease-out) both;
+}
+
+.folder-dialog.is-closing::backdrop {
+  animation:
+    backdrop-out var(--duration-folder-out) var(--ease-in-out) both;
+}
+
+.folder-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.folder-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: clamp(24px, 4vw, 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--folder-line);
+  background: var(--folder-background);
+}
+
+.folder-tab {
+  position: absolute;
+  top: 96px;
+  right: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 54px;
+  min-height: 160px;
+  padding: 16px 12px;
+  border: 1px solid var(--folder-line);
+  border-right: 0;
+  border-radius: 0;
+  background: var(--folder-background);
+  color: var(--folder-text);
+  writing-mode: vertical-rl;
+  font-size: 0.75rem;
+}
+
+.folder-tab-action {
+  color: var(--folder-accent);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+}
+
+.folder-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--folder-line);
+}
+
+.folder-heading {
+  min-width: 0;
+}
+
+.folder-heading h2 {
+  margin-bottom: 0;
+}
+
+.folder-description {
+  margin: 18px 0 0;
+  color: var(--folder-muted);
+}
+
+.folder-reference {
+  padding-top: 4px;
+  color: var(--folder-muted);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.folder-body {
+  flex: 1;
+  padding-block: 28px;
+}
+
+.folder-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--folder-line);
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ==========================================================
+   9. REUSABLE CONTENT COMPONENTS
+   ========================================================== */
+
+.button-row,
+.project-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.button,
+.utility-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.button-primary {
+  border-color: var(--button-background);
   background: var(--button-background);
   color: var(--button-text);
 }
 
-.disk-notch:hover .notch-label {
-  outline: 1px solid var(--accent);
-  outline-offset: 3px;
+.utility-button {
+  font-size: 0.73rem;
 }
 
-.disk-notch:focus-visible {
-  outline: none;
+.button {
+  transition: transform var(--duration-hover) var(--ease-out);
 }
 
-.disk-notch:focus-visible .notch-label {
-  outline: 3px solid var(--focus);
-  outline-offset: 4px;
-}
-
-.read-head {
-  position: absolute;
-  top: 6px;
-  left: 50%;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  width: 44px;
-  margin-left: -22px;
-  color: var(--secondary-accent);
-  pointer-events: none;
-}
-
-.read-head-line {
-  display: block;
-  width: 2px;
-  height: 19px;
-  background: var(--secondary-accent);
-}
-
-.read-head-caption {
-  font-size: 0.6rem;
-  letter-spacing: 0.12em;
-}
-
-/* ==========================================================
-   PANELS
-   ========================================================== */
-
-.section-panel {
-  min-width: 0;
-  scroll-margin-top: 24px;
-}
-
-.section-panel:focus {
-  outline: none;
-}
-
-.section-panel:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 8px;
-}
-
-.panel-heading {
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--line);
-}
-
-.panel-heading h2 {
-  margin-bottom: 0;
-}
-
-.panel-description {
-  max-width: 65ch;
-  margin: 18px 0 0;
-  color: var(--muted);
-}
-
-.panel-body {
-  padding-top: 24px;
-}
-
-/* CSS fallback; main.js coordinates the actual animations. */
-.section-panel.is-leaving {
-  pointer-events: none;
-  animation:
-    panel-out var(--duration-out) var(--ease-in-out) both;
-}
-
-.section-panel.is-entering .panel-heading,
-.section-panel.is-entering [data-panel-item] {
-  animation:
-    panel-in var(--duration-in) var(--ease-out) both;
-}
-
-.section-panel.is-entering [data-panel-item] {
-  animation-delay:
-    calc(var(--item-index, 0) * var(--duration-stagger));
-}
-
-@keyframes panel-out {
-  from {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  to {
-    opacity: 0;
-    transform: translateY(-12px);
+@media (hover: hover) {
+  .button:hover {
+    transform: translateY(-2px);
   }
 }
-
-@keyframes panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ==========================================================
-   CONTENT COMPONENTS
-   ========================================================== */
 
 .stack {
   display: grid;
@@ -746,7 +940,7 @@ body.disk-idle .selector {
 .grid {
   display: grid;
   grid-template-columns:
-    repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 20px;
 }
 
@@ -754,8 +948,11 @@ body.disk-idle .selector {
   min-width: 0;
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 0;
   background: var(--surface);
+}
+
+.card h3 {
+  margin-bottom: 12px;
 }
 
 .card p {
@@ -776,10 +973,6 @@ body.disk-idle .selector {
   }
 }
 
-.card-lift:focus-within {
-  translate: 0 -3px;
-}
-
 .project-card {
   display: flex;
   flex-direction: column;
@@ -790,9 +983,24 @@ body.disk-idle .selector {
   padding-top: 20px;
 }
 
+.project-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.85rem;
+}
+
 .meta {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.73rem;
+}
+
+.prose {
+  max-width: 68ch;
+}
+
+.prose p + p {
+  margin-top: 20px;
 }
 
 .experience-points {
@@ -803,19 +1011,6 @@ body.disk-idle .selector {
 
 .experience-points li + li {
   margin-top: 10px;
-}
-
-.prose {
-  max-width: 68ch;
-}
-
-.prose p {
-  margin-bottom: 20px;
-  color: var(--muted);
-}
-
-.prose p:last-child {
-  margin-bottom: 0;
 }
 
 .tags {
@@ -830,59 +1025,8 @@ body.disk-idle .selector {
 .tags li {
   padding: 6px 10px;
   border: 1px solid var(--line);
-  background: var(--tag-background);
-  color: var(--tag-text);
-  font-size: 0.7rem;
-}
-
-.button-row,
-.project-links,
-.link-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 11px 18px;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  font-size: 0.9rem;
-  font-weight: 650;
-  line-height: 1.35;
-  text-align: center;
-  text-decoration: none;
-  transition: transform var(--duration-hover) var(--ease-out);
-}
-
-.button-primary {
-  border-color: var(--button-background);
-  background: var(--button-background);
-  color: var(--button-text);
-}
-
-.button-secondary {
-  background: var(--surface);
   color: var(--text);
-}
-
-@media (hover: hover) {
-  .button:hover {
-    transform: translateY(-2px);
-    text-decoration: none;
-  }
-}
-
-.project-links a:not(.button) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 0.85rem;
+  font-size: 0.7rem;
 }
 
 .keyvalue-list {
@@ -911,17 +1055,11 @@ body.disk-idle .selector {
 }
 
 .contact-message {
-  max-width: 60ch;
   margin-bottom: 24px;
-  color: var(--muted);
-}
-
-.custom-content {
-  min-width: 0;
 }
 
 .custom-content img {
-  display: block;
+  max-width: 100%;
   height: auto;
 }
 
@@ -930,7 +1068,7 @@ body.disk-idle .selector {
 }
 
 /* ==========================================================
-   FOOTER AND FALLBACK
+   10. FOOTER AND FALLBACK
    ========================================================== */
 
 .site-footer {
@@ -942,7 +1080,7 @@ body.disk-idle .selector {
   padding-block: 24px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.73rem;
 }
 
 .site-footer p {
@@ -957,106 +1095,140 @@ body.disk-idle .selector {
 }
 
 .noscript-fallback {
-  padding-block: var(--space-section);
+  padding-block: 40px;
 }
 
 .noscript-fallback p {
   max-width: 65ch;
-  color: var(--muted);
 }
 
 .site-error {
-  margin-top: 24px;
   padding: 20px;
-  border: 1px solid var(--secondary-accent);
-  color: var(--text);
+  border: 1px solid var(--radio-red);
 }
 
 /* ==========================================================
-   RESPONSIVE
+   11. RESPONSIVE LAYOUT
    ========================================================== */
 
-@media (max-width: 760px) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .hero-index {
-    display: none;
-  }
-
-  .workspace {
-    gap: 32px;
-  }
-}
-
-@media (max-width: 480px) {
-  .container {
-    width: calc(100% - 32px);
+@media (max-width: 900px) {
+  .station-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .header-caption {
     display: none;
   }
+}
 
+@media (max-width: 700px) {
   .hero {
-    padding-block: 48px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
   }
 
-  .disk-stage {
-    --disk-size: 184px;
-    --notch-radius: 120px;
-    height: 330px;
+  .year-module {
+    justify-self: start;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .year-digit {
+    width: 34px;
+    height: 46px;
+    font-size: 1.6rem;
+  }
+
+  .folder-dialog {
+    width: calc(100vw - 52px);
+  }
+
+  .folder-tab {
+    top: 64px;
+    width: 48px;
+    min-height: 150px;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --disk-size: min(68vw, 280px);
+  }
+
+  .container {
+    width: calc(100% - 32px);
+  }
+
+  .brand {
+    gap: 10px;
+  }
+
+  .brand-logo-slot {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .hero {
+    padding-top: 32px;
+  }
+
+  .receiver-header {
+    align-items: flex-start;
+  }
+
+  .receiver-status {
+    font-size: 0.65rem;
+  }
+
+  .radio {
+    padding: 18px 12px;
+  }
+
+  .station-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .station-button {
+    font-size: 0.7rem;
+  }
+
+  .folder-sheet {
+    padding: 24px 18px;
+  }
+
+  .folder-header {
+    gap: 12px;
+  }
+
+  .folder-reference {
+    font-size: 0.6rem;
   }
 
   .card {
-    padding: 20px;
+    padding: 18px;
   }
 
   .keyvalue-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
-
-  .button-row {
-    align-items: stretch;
-  }
-
-  .button-row .button {
-    flex-grow: 1;
-  }
-}
-
-/*
-  On short landscape screens, use normal flow instead of
-  placing controls outside the visible viewport.
-*/
-@media (max-height: 600px) {
-  body.disk-idle .selector {
-    position: relative;
-    top: auto;
-    left: auto;
-    margin: 24px auto;
-    transform: none;
-  }
-
-  body.disk-idle .workspace {
-    justify-content: center;
-  }
 }
 
 /* ==========================================================
-   REDUCED MOTION
+   12. REDUCED MOTION
    ========================================================== */
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --duration-out: var(--duration-reduced);
-    --duration-in: var(--duration-reduced);
+    --duration-tuner: var(--duration-reduced);
     --duration-spin: 0ms;
     --duration-brake: 0ms;
-    --duration-hover: 0ms;
+    --duration-folder-in: var(--duration-reduced);
+    --duration-folder-out: var(--duration-reduced);
+    --duration-item: var(--duration-reduced);
     --duration-stagger: 0ms;
+    --duration-hover: 0ms;
     --idle-spin-speed: 0;
   }
 
@@ -1064,66 +1236,57 @@ body.disk-idle .selector {
     scroll-behavior: auto;
   }
 
-  .disk-rotor {
+  .disk-rotor,
+  .tuning-marker {
     will-change: auto;
   }
 
-  .card-lift,
-  .button {
-    transition: none;
+  .receiver.is-tuning .signal-bar {
+    animation: none;
+    transform: scaleY(0.2);
   }
 
-  .card-lift:hover,
-  .card-lift:focus-within {
-    translate: none;
+  .button,
+  .card-lift,
+  .signal-field {
+    transition: none;
   }
 
   .button:hover {
     transform: none;
   }
 
-  .section-panel.is-leaving {
-    animation-name: panel-fade-out;
-  }
-
-  .section-panel.is-entering .panel-heading,
-  .section-panel.is-entering [data-panel-item] {
-    animation-name: panel-fade-in;
-    animation-delay: 0ms;
-  }
-
-  @keyframes panel-fade-out {
-    from { opacity: 1; }
-    to { opacity: 0; }
-  }
-
-  @keyframes panel-fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+  .card-lift:hover {
+    translate: none;
   }
 }
 
 /* ==========================================================
-   HIGH CONTRAST
+   13. FORCED COLORS
    ========================================================== */
 
 @media (forced-colors: active) {
-  .disk-surface,
-  .notch-label,
+  .radio,
+  .folder-sheet,
+  .folder-tab,
   .card,
   .button,
-  .theme-toggle {
+  .utility-button,
+  .year-counter,
+  .year-digit {
     border-color: CanvasText;
   }
 
-  .read-head-line,
-  .disk-notch::before {
+  .tuning-marker,
+  .scale-tick,
+  .signal-bar,
+  .signal-baseline,
+  .status-dot {
     background: CanvasText;
   }
 
-  .disk-notch[aria-current="location"] .notch-label {
+  .station-button[aria-current="location"] {
     outline: 2px solid Highlight;
-    outline-offset: 2px;
   }
 
   :focus-visible {
