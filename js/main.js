@@ -322,71 +322,16 @@ function cancelAll(nextPhase = "idle") {
 function animate(node, frames, options = {}) {
   if (!node || typeof node.animate !== "function") return null;
 
-  let keyframes = frames;
+  const sequence = instrumentSequence(
+    frames,
+    options.duration || 260
+  );
 
-  /*
-    Convert simple two-keyframe transitions into:
-    first movement → short hold → second movement.
-    Multi-keyframe calibration animations retain their own structure.
-  */
-  if (!reducedMotion.matches && frames.length === 2) {
-    const first = frames[0];
-    const last = frames[1];
-
-    let middle = { ...last };
-
-    const firstTransform = String(first.transform || "");
-    const lastTransform = String(last.transform || "");
-
-    if (
-      firstTransform.includes("scaleX(0)") &&
-      lastTransform.includes("scaleX(1)")
-    ) {
-      middle = { ...last, transform: "scaleX(0.25)" };
-    } else if (
-      firstTransform.includes("scaleY(0)") &&
-      lastTransform.includes("scaleY(1)")
-    ) {
-      middle = { ...last, transform: "scaleY(0.25)" };
-    } else if (firstTransform === "scale(0)") {
-      middle = { ...last, transform: "scale(0.3)" };
-    }
-
-    const isFolder = node === UI.frame;
-    const isClosing = isFolder && state.phase === "closing";
-
-    if (isFolder) {
-      if (isClosing) {
-        keyframes = [
-          { ...first, offset: 0 },
-          { ...first, offset: 0.46 },
-          { ...first, offset: 0.57 },
-          { ...last, offset: 1 },
-        ];
-      } else {
-        middle = { transform: "translateX(5%)" };
-
-        keyframes = [
-          { ...first, offset: 0 },
-          { ...middle, offset: 0.43 },
-          { ...middle, offset: 0.53 },
-          { ...last, offset: 1 },
-        ];
-      }
-    } else {
-      keyframes = [
-        { ...first, offset: 0 },
-        { ...middle, offset: 0.38 },
-        { ...middle, offset: 0.52 },
-        { ...last, offset: 1 },
-      ];
-    }
-  }
-
-  const animation = node.animate(keyframes, {
-    easing: token("--ease-out"),
-    fill: "both",
+  const animation = node.animate(sequence.frames, {
     ...options,
+    duration: sequence.duration,
+    easing: "linear",
+    fill: "both",
   });
 
   state.animations.add(animation);
