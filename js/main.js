@@ -291,7 +291,7 @@ const state = {
   version: 0,
   target: null,
   position: 0,
-  preview: 0,
+  : 0,
   angle: 0,
   velocity: 0,
   intensity: 0,
@@ -776,7 +776,7 @@ function placeMarker() {
 }
 
 function placeBracket() {
-  const button = stationButtons[state.preview];
+  const button = stationButtons[state.];
   if (!button) return;
 
   UI.bracket.style.height = `${button.offsetHeight}px`;
@@ -814,49 +814,76 @@ function animateInstrumentFrame() {
   const first = document.querySelector(".leader-one");
   const second = document.querySelector(".leader-two");
 
-  if (first) first.style.width = `${34 + state.preview % 3 * 8}%`;
-  if (second) second.style.left = `${8 + state.preview % 4 * 4}%`;
+  if (first) first.style.width = `${34 + state. % 3 * 8}%`;
+  if (second) second.style.left = `${8 + state. % 4 * 4}%`;
 }
 
 function preview(position, snap = false) {
-  state.position = clamp(Number(position) || 0, 0, sections.length - 1);
+  const previousIndex = state.preview;
+
+  state.position = clamp(
+    Number(position) || 0,
+    0,
+    sections.length - 1
+  );
+
   state.preview = normalizeIndex(state.position);
 
-  if (snap) state.position = state.preview;
+  if (snap) {
+    state.position = state.preview;
+  }
 
   UI.range.value = String(state.position);
+
   UI.range.setAttribute(
     "aria-valuetext",
     `${sections[state.preview].nav}. Select opens this section.`
   );
 
   setText("station-readout", sections[state.preview].nav);
-  setText("channel-readout", String(state.preview + 1).padStart(2, "0"));
 
-  stationButtons.forEach((button, i) => {
-    if (i === state.preview) button.setAttribute("aria-current", "location");
-    else button.removeAttribute("aria-current");
+  setText(
+    "channel-readout",
+    String(state.preview + 1).padStart(2, "0")
+  );
+
+  stationButtons.forEach((button, index) => {
+    if (index === state.preview) {
+      button.setAttribute("aria-current", "location");
+    } else {
+      button.removeAttribute("aria-current");
+    }
   });
 
-  applyAccent(state.preview);
+  applyAccent();
   placeMarker();
   placeBracket();
 
+  /*
+    Crossing into another section triggers the instrument response.
+    Moving within the same section does not replay it.
+  */
+  if (previousIndex !== state.preview) {
+    animateInstrumentFrame();
+  }
+
   window.dispatchEvent(new CustomEvent("portfolio:highlight", {
-    detail: { index: state.preview },
+    detail: {
+      index: state.preview,
+      changed: previousIndex !== state.preview,
+      section: sections[state.preview],
+    },
   }));
 }
-
 function setupRadio() {
   UI.range.addEventListener("input", () => {
     if (state.phase === "braking") startIdle();
     preview(UI.range.value);
   });
 
-  UI.range.addEventListener("change", () => {
-    preview(UI.range.value, true);
-    animateInstrumentFrame();
-  });
+   UI.range.addEventListener("change", () => {
+     preview(UI.range.value, true);
+   });
 
   UI.range.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -1026,8 +1053,7 @@ function commitSection(index, options = {}) {
   const version = cancelAll("braking");
   state.target = index;
 
-  preview(index, true);
-  animateInstrumentFrame();
+   preview(index, true);   
 
   if (syncHash) writeHash(sections[index].id);
 
