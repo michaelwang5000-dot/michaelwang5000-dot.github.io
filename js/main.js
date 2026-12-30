@@ -1,6 +1,6 @@
 import { SITE, assets } from "./data.js";
 import { GUI } from "./gui-config.js";
-
+import { instrumentSequence } from "./instrument-sequence.js";
 /* ==========================================================
    1. HELPERS
    ========================================================== */
