@@ -1,19 +1,25 @@
 import { SITE, assets } from "./data.js";
 
 /* ==========================================================
-   1. HELPERS
-
-   
+   1. HELPERS AND PAGE ELEMENTS
    ========================================================== */
 
 const get = (id) => document.getElementById(id);
 const array = (value) => Array.isArray(value) ? value : [];
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const modulo = (value, divisor) => ((value % divisor) + divisor) % divisor;
-const shortestDelta = (from, to) => modulo(to - from + 180, 360) - 180;
 
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+function shortestDelta(from, to) {
+  return modulo(to - from + 180, 360) - 180;
+}
+
+const reducedMotion = window.matchMedia(
+  "(prefers-reduced-motion: reduce)"
+);
+
+const systemTheme = window.matchMedia(
+  "(prefers-color-scheme: dark)"
+);
 
 const UI = {
   receiver: get("receiver"),
@@ -21,14 +27,6 @@ const UI = {
   surface: get("disk-surface"),
   image: get("disk-image"),
   logo: get("brand-logo"),
-  trails: [
-    get("disk-trail-back"),
-    get("disk-trail-front"),
-  ],
-  ghosts: [
-    get("disk-ghost-back"),
-    get("disk-ghost-front"),
-  ],
   signal: get("signal-field"),
   layers: get("signal-layers"),
   range: get("tuning-range"),
@@ -36,6 +34,7 @@ const UI = {
   stations: get("station-list"),
   readout: get("station-readout"),
   spin: get("spin-toggle"),
+  tune: get("open-station"),
   dialog: get("folder-dialog"),
   frame: document.querySelector(".folder-frame"),
   sheet: get("folder-sheet"),
@@ -54,14 +53,20 @@ function createElement(tag, className = "", text = "") {
 
 function setText(id, text) {
   const node = get(id);
-  if (node) node.textContent = String(text ?? "");
+
+  if (node) {
+    node.textContent = String(text ?? "");
+  }
 }
 
 function safeUrl(value) {
-  if (typeof value !== "string" || !value.trim()) return null;
+  if (typeof value !== "string" || !value.trim()) {
+    return null;
+  }
 
   try {
     const url = new URL(value, document.baseURI);
+
     return ["http:", "https:", "mailto:", "tel:"].includes(url.protocol)
       ? url.href
       : null;
@@ -72,24 +77,29 @@ function safeUrl(value) {
 
 function createLink(link, className = "") {
   const url = safeUrl(link?.url);
-  if (!url) return null;
 
-  const node = createElement("a", className, link.label);
-  node.href = url;
-
-  if (link.newTab && /^https?:/.test(url)) {
-    node.target = "_blank";
-    node.rel = "noopener noreferrer";
+  if (!url) {
+    return null;
   }
 
-  return node;
+  const anchor = createElement("a", className, link.label);
+  anchor.href = url;
+
+  if (link.newTab && /^https?:/.test(url)) {
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+  }
+
+  return anchor;
 }
 
 function createTags(values) {
   const list = createElement("ul", "tags");
+
   array(values).forEach((value) => {
     list.append(createElement("li", "", value));
   });
+
   return list;
 }
 
@@ -107,32 +117,50 @@ function numberToken(name, fallback = 0) {
 function duration(name) {
   const value = token(name);
   const number = parseFloat(value);
-  if (!Number.isFinite(number)) return 0;
+
+  if (!Number.isFinite(number)) {
+    return 0;
+  }
+
   return value.endsWith("ms") ? number : number * 1000;
 }
 
-function announce(text) {
-  setText("navigation-status", text);
+function announce(message) {
+  setText("navigation-status", message);
+}
+
+function smoothstep(t) {
+  return t * t * (3 - 2 * t);
+}
+
+/* Integral of smoothstep from zero to t. */
+function integratedSmoothstep(t) {
+  return t ** 3 - 0.5 * t ** 4;
 }
 
 /* ==========================================================
-   2. MODULAR SECTION RENDERERS
+   2. SECTION REGISTRY
    ========================================================== */
 
 const registry = new Map();
 
 export function registerSection(type, renderFn) {
   if (typeof type !== "string" || typeof renderFn !== "function") {
-    throw new TypeError("Provide a section type and renderer function.");
+    throw new TypeError(
+      "registerSection requires a name and a renderer function."
+    );
   }
+
   registry.set(type, renderFn);
 }
 
 registerSection("prose", (section) => {
   const card = createElement("div", "card prose");
+
   array(section.paragraphs).forEach((text) => {
     card.append(createElement("p", "", text));
   });
+
   return card;
 });
 
@@ -141,22 +169,28 @@ registerSection("entries", (section) => {
 
   array(section.entries).forEach((entry) => {
     const card = createElement("article", "card card-lift");
+
     card.append(createElement("h3", "", entry.title));
 
     const details = [entry.organization, entry.dates]
       .filter(Boolean)
       .join(" · ");
 
-    if (details) card.append(createElement("p", "meta", details));
+    if (details) {
+      card.append(createElement("p", "meta", details));
+    }
+
     if (entry.description) {
       card.append(createElement("p", "", entry.description));
     }
 
     if (array(entry.points).length) {
       const list = createElement("ul", "experience-points");
+
       entry.points.forEach((text) => {
         list.append(createElement("li", "", text));
       });
+
       card.append(list);
     }
 
@@ -170,29 +204,39 @@ registerSection("projects", (section) => {
   const grid = createElement("div", "grid");
 
   array(section.projects).forEach((project) => {
-    const card = createElement("article", "card card-lift project-card");
+    const card = createElement(
+      "article",
+      "card card-lift project-card"
+    );
 
     card.append(
       createElement("h3", "", project.title),
       createElement("p", "", project.description)
     );
 
-    if (array(project.tags).length) card.append(createTags(project.tags));
+    if (array(project.tags).length) {
+      card.append(createTags(project.tags));
+    }
 
     const links = createElement("div", "project-links");
 
     array(project.links).forEach((link) => {
       const anchor = createLink(link);
-      if (!anchor) return;
 
-      anchor.setAttribute(
-        "aria-label",
-        `${link.label}: ${project.title}`
-      );
-      links.append(anchor);
+      if (anchor) {
+        anchor.setAttribute(
+          "aria-label",
+          `${link.label}: ${project.title}`
+        );
+
+        links.append(anchor);
+      }
     });
 
-    if (links.childElementCount) card.append(links);
+    if (links.childElementCount) {
+      card.append(links);
+    }
+
     grid.append(card);
   });
 
@@ -224,7 +268,9 @@ registerSection("links", (section) => {
   const card = createElement("div", "card");
 
   if (section.message) {
-    card.append(createElement("p", "contact-message", section.message));
+    card.append(
+      createElement("p", "contact-message", section.message)
+    );
   }
 
   const links = createElement("div", "button-row");
@@ -234,7 +280,10 @@ registerSection("links", (section) => {
       link,
       link.primary ? "button button-primary" : "button"
     );
-    if (anchor) links.append(anchor);
+
+    if (anchor) {
+      links.append(anchor);
+    }
   });
 
   card.append(links);
@@ -245,7 +294,10 @@ registerSection("custom", (section) => {
   const wrapper = createElement("div", "custom-content");
 
   if (typeof section.render !== "function") {
-    wrapper.append(createElement("p", "", "Add a custom render function."));
+    wrapper.append(
+      createElement("p", "", "Add a custom render function.")
+    );
+
     return wrapper;
   }
 
@@ -263,7 +315,7 @@ registerSection("custom", (section) => {
   return wrapper;
 });
 
-/* Register additional types here, before initialize(). */
+/* Register additional section types above initialize(). */
 
 /* ==========================================================
    3. STATE AND VALIDATION
@@ -273,8 +325,16 @@ let sections = [];
 let stationButtons = [];
 
 const state = {
+  // Fractional position: the red bar does not snap.
+  position: 0,
+
+  // Nearest highlighted section.
   preview: 0,
+
+  // Last opened section.
   active: null,
+
+  pendingIndex: null,
   tuneVersion: 0,
   folderVersion: 0,
   folderAnimation: null,
@@ -286,21 +346,39 @@ const state = {
 
 function validate() {
   const required = [
-    "receiver", "rotor", "surface", "signal", "layers",
-    "range", "marker", "stations", "readout", "spin",
-    "dialog", "frame", "sheet", "title", "body",
-    "close", "closeBottom",
+    "receiver",
+    "rotor",
+    "surface",
+    "signal",
+    "layers",
+    "range",
+    "marker",
+    "stations",
+    "readout",
+    "spin",
+    "tune",
+    "dialog",
+    "frame",
+    "sheet",
+    "title",
+    "body",
+    "close",
+    "closeBottom",
   ];
 
   required.forEach((key) => {
-    if (!UI[key]) throw new Error(`Missing page element: ${key}.`);
+    if (!UI[key]) {
+      throw new Error(`Missing page element: ${key}.`);
+    }
   });
 
   if (typeof UI.dialog.showModal !== "function") {
-    throw new Error("Please use a browser with native dialog support.");
+    throw new Error("Use a browser with native dialog support.");
   }
 
-  sections = array(SITE.sections).filter((section) => section.enabled === true);
+  sections = array(SITE.sections).filter(
+    (section) => section.enabled === true
+  );
 
   if (sections.length < 3 || sections.length > 12) {
     throw new Error("Enable between 3 and 12 sections.");
@@ -317,7 +395,11 @@ function validate() {
       throw new Error(`Invalid or duplicate section id: ${section.id}.`);
     }
 
-    if (!section.nav || !section.title || !registry.has(section.type)) {
+    if (
+      !section.nav ||
+      !section.title ||
+      !registry.has(section.type)
+    ) {
       throw new Error(`Check the labels and type for "${section.id}".`);
     }
 
@@ -325,28 +407,37 @@ function validate() {
   });
 }
 
-function normalizeIndex(index) {
-  return clamp(Math.round(Number(index) || 0), 0, sections.length - 1);
+function normalizeIndex(value) {
+  return clamp(
+    Math.round(Number(value) || 0),
+    0,
+    sections.length - 1
+  );
 }
 
 /* ==========================================================
-   4. PROFILE AND YEAR
+   4. PROFILE AND LIVE YEAR
    ========================================================== */
 
 function updateYear() {
   const year = new Date().getFullYear();
-  if (state.year === year) return;
+
+  if (state.year === year) {
+    return;
+  }
+
   state.year = year;
 
   const counter = get("year-counter");
 
   if (counter) {
     counter.setAttribute("aria-label", `Current year: ${year}`);
+
     counter.replaceChildren(
       ...String(year).split("").map((digit) => {
-        const node = createElement("span", "year-digit", digit);
-        node.setAttribute("aria-hidden", "true");
-        return node;
+        const cell = createElement("span", "year-digit", digit);
+        cell.setAttribute("aria-hidden", "true");
+        return cell;
       })
     );
   }
@@ -360,44 +451,77 @@ function renderProfile() {
   setText("hero-eyebrow", SITE.hero?.eyebrow);
   setText("hero-role", SITE.hero?.role);
   setText("hero-summary", SITE.hero?.summary);
-  setText("receiver-title", SITE.receiver?.title || "Portfolio receiver");
-  setText("radio-help", SITE.receiver?.help);
-  setText("folder-close-bottom", SITE.folder?.returnButton || "Return to tuner");
+
+  setText(
+    "receiver-title",
+    SITE.receiver?.title || "Portfolio receiver"
+  );
+
+  // Updated instructions for the new browse-then-commit interaction.
+  setText(
+    "radio-help",
+    "Drag the red bar to browse sections, then press Tune in."
+  );
+
+  setText(
+    "folder-close-bottom",
+    SITE.folder?.returnButton || "Return to tuner"
+  );
 
   const band = document.querySelector(".radio-band");
-  if (band) band.textContent = SITE.receiver?.band || "FM / INDEX";
+
+  if (band) {
+    band.textContent = SITE.receiver?.band || "FM / INDEX";
+  }
 
   const action = document.querySelector(".folder-tab-action");
-  if (action) action.textContent = SITE.folder?.closeAction || "Tuck away";
 
-  const footer = document.querySelector(".folder-footer .instrument-label");
+  if (action) {
+    action.textContent = SITE.folder?.closeAction || "Tuck away";
+  }
+
+  const footer = document.querySelector(
+    ".folder-footer .instrument-label"
+  );
+
   if (footer) {
-    footer.textContent = SITE.folder?.footerLabel || "Portfolio / Section file";
+    footer.textContent =
+      SITE.folder?.footerLabel || "Portfolio / Section file";
   }
 
   document.title = SITE.meta?.title || `${SITE.name} | Portfolio`;
 
-  const description = document.querySelector('meta[name="description"]');
+  const description = document.querySelector(
+    'meta[name="description"]'
+  );
+
   if (description && SITE.meta?.description) {
     description.content = SITE.meta.description;
   }
 
   const explore = get("explore-link");
+
   if (explore) {
     const section = sections.find(
       (item) => item.id === SITE.hero?.exploreSection
     );
+
     explore.href = `#${section?.id || sections[0].id}`;
   }
 
   const resume = get("resume-link");
   const resumeUrl = safeUrl(SITE.hero?.resumeUrl);
+
   if (resume) {
     resume.hidden = !resumeUrl;
-    if (resumeUrl) resume.href = resumeUrl;
+
+    if (resumeUrl) {
+      resume.href = resumeUrl;
+    }
   }
 
   const back = document.querySelector(".site-footer a");
+
   if (back && SITE.footer?.backToTop) {
     back.textContent = SITE.footer.backToTop;
   }
@@ -407,40 +531,43 @@ function renderProfile() {
 
 /* ==========================================================
    5. ASSETS AND THEME
+   One disk image only. No motion trails.
    ========================================================== */
 
 let diskImageRequest = 0;
 
 function loadDisk(path) {
+  if (!UI.image) {
+    return;
+  }
+
   const request = ++diskImageRequest;
 
   UI.surface.classList.remove("has-image");
-
-  [UI.image, ...UI.ghosts].forEach((image) => {
-    if (!image) return;
-    image.hidden = true;
-    image.removeAttribute("src");
-  });
+  UI.image.hidden = true;
+  UI.image.removeAttribute("src");
 
   const url = safeUrl(path);
-  if (!url || !/^https?:/.test(url)) return;
+
+  if (!url || !/^https?:/.test(url)) {
+    return;
+  }
 
   const preload = new Image();
 
   preload.onload = () => {
-    if (request !== diskImageRequest) return;
+    if (request !== diskImageRequest) {
+      return;
+    }
 
-    [UI.image, ...UI.ghosts].forEach((image) => {
-      if (!image) return;
-      image.src = url;
-      image.hidden = false;
-    });
-
+    UI.image.src = url;
+    UI.image.hidden = false;
     UI.surface.classList.add("has-image");
   };
 
   preload.onerror = () => {
     if (request === diskImageRequest) {
+      UI.image.hidden = true;
       UI.surface.classList.remove("has-image");
     }
   };
@@ -449,11 +576,16 @@ function loadDisk(path) {
 }
 
 function loadLogo() {
-  if (!UI.logo) return;
+  if (!UI.logo) {
+    return;
+  }
 
   const slot = UI.logo.closest(".brand-logo-slot");
   const url = safeUrl(assets.logo);
-  if (!slot || !url || !/^https?:/.test(url)) return;
+
+  if (!slot || !url || !/^https?:/.test(url)) {
+    return;
+  }
 
   UI.logo.onload = () => {
     UI.logo.hidden = false;
@@ -474,13 +606,17 @@ function setupTheme() {
 
   try {
     const saved = localStorage.getItem("portfolio-theme");
-    if (saved === "light" || saved === "dark") override = saved;
+
+    if (saved === "light" || saved === "dark") {
+      override = saved;
+    }
   } catch {
     // Saving the preference is optional.
   }
 
   function apply() {
-    const theme = override || (systemTheme.matches ? "dark" : "light");
+    const theme = override ||
+      (systemTheme.matches ? "dark" : "light");
 
     if (override) {
       document.documentElement.dataset.theme = override;
@@ -488,7 +624,10 @@ function setupTheme() {
       delete document.documentElement.dataset.theme;
     }
 
-    button?.setAttribute("aria-pressed", String(theme === "dark"));
+    button?.setAttribute(
+      "aria-pressed",
+      String(theme === "dark")
+    );
 
     loadDisk(
       theme === "dark"
@@ -502,8 +641,11 @@ function setupTheme() {
 
   if (button) {
     button.hidden = false;
+
     button.addEventListener("click", () => {
-      const current = override || (systemTheme.matches ? "dark" : "light");
+      const current = override ||
+        (systemTheme.matches ? "dark" : "light");
+
       override = current === "dark" ? "light" : "dark";
 
       try {
@@ -517,16 +659,15 @@ function setupTheme() {
   }
 
   systemTheme.addEventListener("change", () => {
-    if (!override) apply();
+    if (!override) {
+      apply();
+    }
   });
 }
 
 /* ==========================================================
    6. SIGNAL MODULE
-
-   Multiple overlapping deterministic wave functions create
-   complex, continuous movement without random frame flicker.
-   Disk speed controls the overall intensity.
+   Chaotic overlapping layers, synchronized with disk speed.
    ========================================================== */
 
 const Signal = {
@@ -534,10 +675,15 @@ const Signal = {
 
   build() {
     const layerCount = clamp(
-      Math.round(numberToken("--signal-layer-count", 3)), 1, 5
+      Math.round(numberToken("--signal-layer-count", 3)),
+      1,
+      5
     );
+
     const sampleCount = clamp(
-      Math.round(numberToken("--signal-sample-count", 97)), 24, 140
+      Math.round(numberToken("--signal-sample-count", 97)),
+      24,
+      140
     );
 
     UI.layers.replaceChildren();
@@ -561,13 +707,15 @@ const Signal = {
   render(time, intensity) {
     UI.signal.style.opacity = String(intensity * 0.72);
 
-    if (intensity <= 0) return;
+    if (intensity <= 0) {
+      return;
+    }
 
     const t = time / 1000;
 
     this.layers.forEach((bars, layer) => {
       const phase = layer * 2.13;
-      const layerStrength = 1 / (1 + layer * 0.55);
+      const strength = 1 / (1 + layer * 0.55);
 
       bars.forEach((bar, index) => {
         const x = index / Math.max(1, bars.length - 1);
@@ -592,10 +740,10 @@ const Signal = {
         );
 
         bar.style.transform =
-          `scaleY(${amplitude * intensity * layerStrength})`;
+          `scaleY(${amplitude * intensity * strength})`;
 
         bar.style.opacity = String(
-          intensity * layerStrength * (0.25 + amplitude * 0.65)
+          intensity * strength * (0.25 + amplitude * 0.65)
         );
       });
     });
@@ -603,6 +751,7 @@ const Signal = {
 
   clear() {
     UI.signal.style.opacity = "0";
+
     this.layers.forEach((bars) => {
       bars.forEach((bar) => {
         bar.style.transform = "scaleY(0)";
@@ -613,13 +762,66 @@ const Signal = {
 };
 
 /* ==========================================================
-   7. SHARED MOTION ENGINE
+   7. EASING HELPER
+   Reads the CSS cubic-bezier token.
+   ========================================================== */
 
-   One RAF clock controls:
-   - Disk angle and velocity.
-   - Angular image trails.
-   - Wave intensity and final settling.
-   - Completion callback, after all movement settles.
+function bezierEasing(name) {
+  const values = token(name).match(/-?\d*\.?\d+/g)?.map(Number);
+
+  if (!values || values.length !== 4) {
+    return (t) => t;
+  }
+
+  const [x1, y1, x2, y2] = values;
+
+  function coordinate(t, a, b) {
+    return (
+      3 * (1 - t) ** 2 * t * a +
+      3 * (1 - t) * t * t * b +
+      t ** 3
+    );
+  }
+
+  return (progress) => {
+    if (progress <= 0) {
+      return 0;
+    }
+
+    if (progress >= 1) {
+      return 1;
+    }
+
+    let low = 0;
+    let high = 1;
+
+    for (let i = 0; i < 18; i += 1) {
+      const middle = (low + high) / 2;
+
+      if (coordinate(middle, x1, x2) < progress) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+
+    return coordinate((low + high) / 2, y1, y2);
+  };
+}
+
+/* ==========================================================
+   8. SHARED MOTION ENGINE
+
+   Startup:
+     Smoothstep acceleration with continuous velocity.
+
+   Braking:
+     Velocity = startingVelocity × (1 - smoothstep(t)).
+     Deceleration begins and ends gently.
+     The integrated curve lands on the exact section angle.
+
+   Completion:
+     Runs only after rotation and signal settling finish.
    ========================================================== */
 
 const Motion = {
@@ -629,44 +831,28 @@ const Motion = {
   frame: 0,
   task: null,
   mode: "paused",
-  settleStart: null,
-  settleIntensity: 0,
   completion: null,
 
   maxSpeed() {
-    return Math.max(0, numberToken("--idle-spin-speed", 5400)) / 1000;
+    return Math.max(
+      0,
+      numberToken("--idle-spin-speed", 2700)
+    ) / 1000;
   },
 
   paint(time) {
     UI.rotor.style.transform = `rotate(${this.angle}deg)`;
-
-    const speedRatio = clamp(
-      Math.abs(this.velocity) / Math.max(0.001, this.maxSpeed()),
-      0,
-      1
-    );
-
-    const trailAngle = numberToken("--trail-angle", 18) * speedRatio;
-    const trailOpacity = numberToken("--trail-opacity", 0.1) * speedRatio;
-
-    UI.trails.forEach((trail, index) => {
-      if (!trail) return;
-      const direction = Math.sign(this.velocity) || 1;
-      const offset = (index === 0 ? -1 : -2) * trailAngle * direction;
-
-      trail.style.transform = `rotate(${this.angle + offset}deg)`;
-      trail.style.opacity = String(trailOpacity / (index + 1));
-    });
-
     Signal.render(time, this.intensity);
   },
 
   interrupt() {
-    if (this.frame) cancelAnimationFrame(this.frame);
+    if (this.frame) {
+      cancelAnimationFrame(this.frame);
+    }
+
     this.frame = 0;
     this.task = null;
     this.completion = null;
-    this.settleStart = null;
   },
 
   stopImmediately() {
@@ -674,6 +860,7 @@ const Motion = {
     this.velocity = 0;
     this.intensity = 0;
     this.mode = "paused";
+
     this.paint(performance.now());
     Signal.clear();
     updateSpinControl();
@@ -681,12 +868,15 @@ const Motion = {
 
   run(task, mode, completion = null) {
     this.interrupt();
+
     this.task = task;
     this.mode = mode;
     this.completion = completion;
 
     const started = performance.now();
     let previousTime = started;
+    let settleStart = null;
+    let settleIntensity = 0;
 
     updateSpinControl();
 
@@ -701,44 +891,48 @@ const Motion = {
         this.angle = result.angle;
         this.velocity = result.velocity;
 
-        const targetIntensity = Math.sqrt(clamp(
-          Math.abs(this.velocity) / Math.max(0.001, this.maxSpeed()),
-          0,
-          1
-        ));
+        const targetIntensity = Math.sqrt(
+          clamp(
+            Math.abs(this.velocity) /
+              Math.max(0.001, this.maxSpeed()),
+            0,
+            1
+          )
+        );
 
-        this.intensity += (
-          targetIntensity - this.intensity
-        ) * (1 - Math.exp(-dt / 90));
+        this.intensity +=
+          (targetIntensity - this.intensity) *
+          (1 - Math.exp(-dt / 90));
 
         if (result.done) {
           this.task = null;
           this.velocity = 0;
-          this.settleStart = now;
-          this.settleIntensity = this.intensity;
+          settleStart = now;
+          settleIntensity = this.intensity;
         }
       }
 
       if (!this.task) {
         const settleDuration = duration("--duration-signal-settle");
+
         const progress = settleDuration > 0
-          ? clamp((now - this.settleStart) / settleDuration, 0, 1)
+          ? clamp((now - settleStart) / settleDuration, 0, 1)
           : 1;
 
-        const smooth = progress * progress * (3 - 2 * progress);
-        this.intensity = this.settleIntensity * (1 - smooth);
+        this.intensity =
+          settleIntensity * (1 - smoothstep(progress));
 
         if (progress >= 1) {
           this.intensity = 0;
           this.mode = "paused";
+          this.frame = 0;
+
           this.paint(now);
           Signal.clear();
-          this.frame = 0;
+          updateSpinControl();
 
           const callback = this.completion;
           this.completion = null;
-
-          updateSpinControl();
           callback?.();
           return;
         }
@@ -765,18 +959,17 @@ const Motion = {
 
     this.run((elapsed) => {
       const t = clamp(elapsed / rampDuration, 0, 1);
-      const smooth = t * t * (3 - 2 * t);
 
-      // Integral of smoothstep: t³ - 0.5t⁴.
       const rampTravel =
         startSpeed * Math.min(elapsed, rampDuration) +
-        difference * rampDuration * (t * t * t - 0.5 * t ** 4);
+        difference * rampDuration * integratedSmoothstep(t);
 
-      const extraTravel = targetSpeed * Math.max(0, elapsed - rampDuration);
+      const extraTravel =
+        targetSpeed * Math.max(0, elapsed - rampDuration);
 
       return {
         angle: startAngle + rampTravel + extraTravel,
-        velocity: startSpeed + difference * smooth,
+        velocity: startSpeed + difference * smoothstep(t),
         done: false,
       };
     }, "spinning");
@@ -797,12 +990,12 @@ const Motion = {
 
     this.run((elapsed) => {
       const t = clamp(elapsed / total, 0, 1);
-      const smooth = t * t * (3 - 2 * t);
 
       return {
-        angle: startAngle + startSpeed * total *
-          (t - t ** 3 + 0.5 * t ** 4),
-        velocity: startSpeed * (1 - smooth),
+        angle:
+          startAngle +
+          startSpeed * total * (t - integratedSmoothstep(t)),
+        velocity: startSpeed * (1 - smoothstep(t)),
         done: t >= 1,
       };
     }, "pausing", () => {
@@ -817,8 +1010,10 @@ const Motion = {
 
     if (immediate || reducedMotion.matches) {
       this.stopImmediately();
+
       this.angle += shortestDelta(this.angle, canonical);
       this.paint(performance.now());
+
       completion();
       return;
     }
@@ -826,25 +1021,41 @@ const Motion = {
     if (Math.abs(startSpeed) > 0.03) {
       const direction = Math.sign(startSpeed);
       const speed = Math.abs(startSpeed);
+
       let distance = direction > 0
         ? modulo(canonical - startAngle, 360)
         : modulo(startAngle - canonical, 360);
 
-      const minimum = speed * duration("--duration-brake") / 2;
+      /*
+        The integrated braking curve travels speed × duration / 2.
 
-      if (distance < minimum) {
-        distance += Math.ceil((minimum - distance) / 360) * 360;
+        Add complete turns to reach the selected angle without
+        reversing or changing speed abruptly.
+      */
+      const minimumDistance =
+        speed * duration("--duration-brake") / 2;
+
+      if (distance < minimumDistance) {
+        distance += Math.ceil(
+          (minimumDistance - distance) / 360
+        ) * 360;
       }
 
       distance = Math.max(distance, 1);
       const total = 2 * distance / speed;
+      const target = startAngle + direction * distance;
 
       this.run((elapsed) => {
         const t = clamp(elapsed / total, 0, 1);
 
         return {
-          angle: startAngle + direction * distance * (2 * t - t * t),
-          velocity: startSpeed * (1 - t),
+          angle: t >= 1
+            ? target
+            : startAngle +
+              startSpeed * total *
+              (t - integratedSmoothstep(t)),
+
+          velocity: startSpeed * (1 - smoothstep(t)),
           done: t >= 1,
         };
       }, "braking", completion);
@@ -852,15 +1063,22 @@ const Motion = {
       return;
     }
 
+    /*
+      If the disk is already nearly stationary, use a
+      shortest-path ease-in-out section movement.
+    */
     const delta = shortestDelta(startAngle, canonical);
     const total = Math.max(1, duration("--duration-spin"));
     const ease = bezierEasing("--ease-in-out");
 
     this.run((elapsed) => {
       const t = clamp(elapsed / total, 0, 1);
-      const next = Math.min(1, t + 0.001);
-      const velocity = t < 1
-        ? delta * (ease(next) - ease(t)) / (total * (next - t))
+      const low = Math.max(0, t - 0.001);
+      const high = Math.min(1, t + 0.001);
+
+      const velocity = t > 0 && t < 1
+        ? delta * (ease(high) - ease(low)) /
+          (total * (high - low))
         : 0;
 
       return {
@@ -872,39 +1090,22 @@ const Motion = {
   },
 };
 
-function bezierEasing(name) {
-  const values = token(name).match(/-?\d*\.?\d+/g)?.map(Number);
-  if (!values || values.length !== 4) return (t) => t;
-
-  const [x1, y1, x2, y2] = values;
-  const coordinate = (t, a, b) =>
-    3 * (1 - t) ** 2 * t * a +
-    3 * (1 - t) * t * t * b +
-    t ** 3;
-
-  return (progress) => {
-    let low = 0;
-    let high = 1;
-
-    for (let i = 0; i < 18; i += 1) {
-      const middle = (low + high) / 2;
-      if (coordinate(middle, x1, x2) < progress) low = middle;
-      else high = middle;
-    }
-
-    return coordinate((low + high) / 2, y1, y2);
-  };
-}
-
 function updateSpinControl() {
   UI.spin.hidden = reducedMotion.matches;
+
   UI.spin.textContent = Motion.mode === "spinning"
     ? "Pause disk"
     : "Spin disk";
 }
 
 /* ==========================================================
-   8. RADIO BUILD AND PREVIEW
+   9. FREE-MOVING RADIO TUNER
+
+   state.position: exact fractional marker position.
+   state.preview: nearest highlighted section.
+
+   Dragging does not round the marker position.
+   Tune in does not move the marker to a station center.
    ========================================================== */
 
 function buildRadio() {
@@ -915,10 +1116,12 @@ function buildRadio() {
     const ticks = [];
 
     for (let i = 0; i <= count; i += 1) {
-      ticks.push(createElement(
-        "span",
-        i % 6 === 0 ? "scale-tick is-major" : "scale-tick"
-      ));
+      ticks.push(
+        createElement(
+          "span",
+          i % 6 === 0 ? "scale-tick is-major" : "scale-tick"
+        )
+      );
     }
 
     tickContainer.replaceChildren(...ticks);
@@ -927,44 +1130,81 @@ function buildRadio() {
   const frequencyRow = document.querySelector(".frequency-row");
 
   if (frequencyRow) {
-    const min = Number(SITE.receiver?.frequencyMin) || 88;
-    const max = Number(SITE.receiver?.frequencyMax) || 108;
+    const suppliedMin = Number(SITE.receiver?.frequencyMin);
+    const suppliedMax = Number(SITE.receiver?.frequencyMax);
+
+    const min = Number.isFinite(suppliedMin) ? suppliedMin : 88;
+    const max = Number.isFinite(suppliedMax) ? suppliedMax : 108;
 
     frequencyRow.replaceChildren(
-      ...Array.from({ length: 6 }, (_, i) =>
-        createElement("span", "", Math.round(min + (max - min) * i / 5))
-      )
+      ...Array.from({ length: 6 }, (_, i) => {
+        const frequency = min + (max - min) * i / 5;
+        return createElement("span", "", Math.round(frequency));
+      })
     );
   }
 
   UI.range.max = String(sections.length - 1);
+  UI.range.step = "0.001";
 
   stationButtons = sections.map((section, index) => {
-    const button = createElement("button", "station-button", section.nav);
+    const button = createElement(
+      "button",
+      "station-button",
+      section.nav
+    );
+
     button.type = "button";
-    button.setAttribute("aria-label", `Open ${section.nav} folder`);
+
+    button.setAttribute(
+      "aria-label",
+      `Browse ${section.nav}. Press Tune in to open its folder.`
+    );
+
     button.addEventListener("click", () => {
-      tuneSection(index, { opener: button });
+      cancelPendingTune();
+      browsePosition(index, true);
     });
+
     return button;
   });
 
   UI.stations.replaceChildren(...stationButtons);
 }
 
-function moveMarker(animate = true) {
+function moveMarker(animate = false) {
   const track = UI.marker.parentElement;
-  if (!track) return;
 
-  const width = Math.max(0, track.clientWidth - UI.marker.offsetWidth);
-  const target = `translateX(${width * state.preview / (sections.length - 1)}px)`;
+  if (!track) {
+    return;
+  }
+
+  const width = Math.max(
+    0,
+    track.clientWidth - UI.marker.offsetWidth
+  );
+
+  const target =
+    `translateX(${width * state.position / (sections.length - 1)}px)`;
+
   const current = getComputedStyle(UI.marker).transform;
 
   state.markerAnimation?.cancel();
   state.markerAnimation = null;
+
   UI.marker.style.transform = target;
 
-  if (!animate || reducedMotion.matches || !UI.marker.animate) return;
+  /*
+    Direct dragging updates immediately.
+    Only clicking a station label animates the bar.
+  */
+  if (
+    !animate ||
+    reducedMotion.matches ||
+    typeof UI.marker.animate !== "function"
+  ) {
+    return;
+  }
 
   const animation = UI.marker.animate(
     [{ transform: current }, { transform: target }],
@@ -977,75 +1217,165 @@ function moveMarker(animate = true) {
   state.markerAnimation = animation;
 
   animation.finished.then(() => {
-    if (state.markerAnimation === animation) state.markerAnimation = null;
+    if (state.markerAnimation === animation) {
+      state.markerAnimation = null;
+    }
   }).catch(() => {
-    if (state.markerAnimation === animation) state.markerAnimation = null;
+    if (state.markerAnimation === animation) {
+      state.markerAnimation = null;
+    }
   });
 }
 
-function previewSection(index, animate = true) {
-  state.preview = normalizeIndex(index);
+function browsePosition(position, animate = false) {
+  state.position = clamp(
+    Number(position) || 0,
+    0,
+    sections.length - 1
+  );
+
+  state.preview = normalizeIndex(state.position);
+
   const section = sections[state.preview];
 
-  UI.range.value = String(state.preview);
+  UI.range.value = String(state.position);
+
   UI.range.setAttribute(
     "aria-valuetext",
-    `${section.nav}, station ${state.preview + 1} of ${sections.length}`
+    `${section.nav} highlighted. Press Tune in to open its folder.`
   );
+
   UI.readout.textContent = section.nav;
 
-  stationButtons.forEach((button, i) => {
-    if (i === state.preview) button.setAttribute("aria-current", "location");
-    else button.removeAttribute("aria-current");
+  UI.tune.setAttribute(
+    "aria-label",
+    `Tune in to ${section.nav}`
+  );
+
+  stationButtons.forEach((button, index) => {
+    if (index === state.preview) {
+      button.setAttribute("aria-current", "location");
+    } else {
+      button.removeAttribute("aria-current");
+    }
   });
 
   moveMarker(animate);
 }
 
+function cancelPendingTune() {
+  if (state.pendingIndex === null) {
+    return;
+  }
+
+  state.tuneVersion += 1;
+  state.pendingIndex = null;
+
+  /*
+    Cancel the folder-opening callback, not the physical motion.
+    The current braking movement can finish smoothly.
+  */
+  Motion.completion = null;
+  setText("receiver-status", "Browsing / Press Tune in");
+}
+
 function setupRadio() {
   UI.range.addEventListener("input", () => {
-    // Cancel a pending folder opening while choosing a new station.
-    state.tuneVersion += 1;
-    Motion.completion = null;
-    previewSection(UI.range.value);
+    cancelPendingTune();
+    browsePosition(UI.range.value, false);
   });
 
-  UI.range.addEventListener("change", () => {
-    tuneSection(UI.range.value, { opener: UI.range });
-  });
+  /*
+    Deliberately no change handler:
+    releasing the slider must not open a folder.
+  */
 
   UI.range.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      tuneSection(UI.range.value, { opener: UI.range });
+    let position = state.position;
+
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowUp":
+        position += 0.1;
+        break;
+
+      case "ArrowLeft":
+      case "ArrowDown":
+        position -= 0.1;
+        break;
+
+      case "PageUp":
+        position += 1;
+        break;
+
+      case "PageDown":
+        position -= 1;
+        break;
+
+      case "Home":
+        position = 0;
+        break;
+
+      case "End":
+        position = sections.length - 1;
+        break;
+
+      case "Enter":
+        event.preventDefault();
+        UI.tune.focus();
+        return;
+
+      default:
+        return;
     }
+
+    event.preventDefault();
+    cancelPendingTune();
+    browsePosition(position, false);
+  });
+
+  UI.tune.addEventListener("click", () => {
+    tuneSection(state.preview, {
+      opener: UI.tune,
+      alignMarker: false,
+    });
   });
 
   if ("ResizeObserver" in window) {
-    const observer = new ResizeObserver(() => moveMarker(false));
+    const observer = new ResizeObserver(() => {
+      moveMarker(false);
+    });
+
     observer.observe(UI.marker.parentElement);
   } else {
-    window.addEventListener("resize", () => moveMarker(false));
+    window.addEventListener("resize", () => {
+      moveMarker(false);
+    });
   }
 }
 
 /* ==========================================================
-   9. FOLDER RENDERING AND ANIMATIONS
+   10. FOLDER CONTENT AND ITEM ANIMATIONS
    ========================================================== */
 
 function cancelItems() {
-  state.itemAnimations.forEach((animation) => animation.cancel());
+  state.itemAnimations.forEach((animation) => {
+    animation.cancel();
+  });
+
   state.itemAnimations.clear();
 }
 
 function renderFolder(index) {
   const section = sections[index];
+
   cancelItems();
 
   setText("folder-title", section.title);
   setText("folder-tab-label", section.nav);
   setText("folder-eyebrow", section.eyebrow);
   setText("folder-description", section.description);
+
   setText(
     "folder-reference",
     `${String(index + 1).padStart(2, "0")} / ` +
@@ -1055,22 +1385,34 @@ function renderFolder(index) {
   const eyebrow = get("folder-eyebrow");
   const description = get("folder-description");
 
-  if (eyebrow) eyebrow.hidden = !section.eyebrow;
-  if (description) description.hidden = !section.description;
+  if (eyebrow) {
+    eyebrow.hidden = !section.eyebrow;
+  }
+
+  if (description) {
+    description.hidden = !section.description;
+  }
 
   UI.dialog.dataset.section = section.id;
 
   try {
     const content = registry.get(section.type)(section);
-    if (!(content instanceof Node)) throw new TypeError("Return a DOM Node.");
+
+    if (!(content instanceof Node)) {
+      throw new TypeError("A section renderer must return a DOM Node.");
+    }
+
     UI.body.replaceChildren(content);
   } catch (error) {
     console.error(error);
-    UI.body.replaceChildren(createElement(
-      "p",
-      "site-error",
-      `Check the content and renderer for "${section.title}".`
-    ));
+
+    UI.body.replaceChildren(
+      createElement(
+        "p",
+        "site-error",
+        `Check the content and renderer for "${section.title}".`
+      )
+    );
   }
 
   UI.sheet.scrollTop = 0;
@@ -1078,7 +1420,10 @@ function renderFolder(index) {
 
 function animateItems() {
   const root = UI.body.firstElementChild;
-  if (!root || !root.animate) return;
+
+  if (!root || typeof root.animate !== "function") {
+    return;
+  }
 
   const items = root.matches(".stack, .grid, .keyvalue-list")
     ? [...root.children]
@@ -1111,30 +1456,54 @@ function animateItems() {
   });
 }
 
+/* ==========================================================
+   11. FOLDER OPEN/CLOSE AND FOCUS
+   ========================================================== */
+
 async function openFolder(index, opener) {
   const version = ++state.folderVersion;
-  state.folderAnimation?.cancel();
-
   const alreadyOpen = UI.dialog.open;
+
+  /*
+    Capture the visual state before cancelling an interrupted
+    folder animation.
+  */
   const current = getComputedStyle(UI.frame);
 
   const from = alreadyOpen
-    ? { opacity: current.opacity, transform: current.transform }
-    : { opacity: 0, transform: "translateX(100%)" };
+    ? {
+        opacity: current.opacity,
+        transform: current.transform,
+      }
+    : {
+        opacity: 0,
+        transform: "translateX(100%)",
+      };
 
-  if (!alreadyOpen) state.returnFocus = opener;
+  state.folderAnimation?.cancel();
+  state.folderAnimation = null;
+
+  if (!alreadyOpen) {
+    state.returnFocus = opener instanceof HTMLElement
+      ? opener
+      : document.activeElement;
+  }
 
   renderFolder(index);
+
   UI.dialog.classList.remove("is-closing");
   UI.dialog.classList.add("is-opening");
 
-  if (!UI.dialog.open) UI.dialog.showModal();
+  if (!UI.dialog.open) {
+    UI.dialog.showModal();
+  }
 
   document.body.classList.add("folder-open");
   UI.title.focus({ preventScroll: true });
+
   animateItems();
 
-  if (!UI.frame.animate) {
+  if (typeof UI.frame.animate !== "function") {
     UI.dialog.classList.remove("is-opening");
     return;
   }
@@ -1158,7 +1527,9 @@ async function openFolder(index, opener) {
     return;
   }
 
-  if (version !== state.folderVersion) return;
+  if (version !== state.folderVersion) {
+    return;
+  }
 
   animation.cancel();
   state.folderAnimation = null;
@@ -1166,26 +1537,43 @@ async function openFolder(index, opener) {
 }
 
 async function closeFolder(options = {}) {
-  const { syncHash = true, immediate = false } = options;
-  state.tuneVersion += 1;
+  const {
+    syncHash = true,
+    immediate = false,
+  } = options;
 
-  if (!UI.dialog.open) return;
+  state.tuneVersion += 1;
+  state.pendingIndex = null;
+  Motion.completion = null;
+
+  if (!UI.dialog.open) {
+    return;
+  }
 
   const version = ++state.folderVersion;
   const current = getComputedStyle(UI.frame);
-  const from = { opacity: current.opacity, transform: current.transform };
+
+  const from = {
+    opacity: current.opacity,
+    transform: current.transform,
+  };
 
   state.folderAnimation?.cancel();
+  state.folderAnimation = null;
+
   cancelItems();
 
   UI.dialog.classList.remove("is-opening");
   UI.dialog.classList.add("is-closing");
 
-  if (!immediate && UI.frame.animate) {
+  if (!immediate && typeof UI.frame.animate === "function") {
     const animation = UI.frame.animate(
       reducedMotion.matches
         ? [{ opacity: from.opacity }, { opacity: 0 }]
-        : [from, { opacity: 0, transform: "translateX(100%)" }],
+        : [
+            from,
+            { opacity: 0, transform: "translateX(100%)" },
+          ],
       {
         duration: duration("--duration-folder-out"),
         easing: token("--ease-in-out"),
@@ -1201,7 +1589,9 @@ async function closeFolder(options = {}) {
       return;
     }
 
-    if (version !== state.folderVersion) return;
+    if (version !== state.folderVersion) {
+      return;
+    }
 
     animation.cancel();
     state.folderAnimation = null;
@@ -1209,9 +1599,12 @@ async function closeFolder(options = {}) {
 
   UI.dialog.classList.remove("is-opening", "is-closing");
   UI.dialog.close();
+
   document.body.classList.remove("folder-open");
 
-  if (syncHash) writeHash("home");
+  if (syncHash) {
+    writeHash("home");
+  }
 
   if (
     state.returnFocus instanceof HTMLElement &&
@@ -1225,8 +1618,13 @@ async function closeFolder(options = {}) {
 }
 
 function setupFolder() {
-  UI.close.addEventListener("click", () => void closeFolder());
-  UI.closeBottom.addEventListener("click", () => void closeFolder());
+  UI.close.addEventListener("click", () => {
+    void closeFolder();
+  });
+
+  UI.closeBottom.addEventListener("click", () => {
+    void closeFolder();
+  });
 
   UI.dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
@@ -1234,10 +1632,18 @@ function setupFolder() {
   });
 
   UI.dialog.addEventListener("click", (event) => {
-    if (event.target !== UI.dialog) return;
+    if (event.target !== UI.dialog) {
+      return;
+    }
+
     const bounds = UI.dialog.getBoundingClientRect();
 
-    if (event.clientX < bounds.left || event.clientX > bounds.right) {
+    if (
+      event.clientX < bounds.left ||
+      event.clientX > bounds.right ||
+      event.clientY < bounds.top ||
+      event.clientY > bounds.bottom
+    ) {
       void closeFolder();
     }
   });
@@ -1248,36 +1654,52 @@ function setupFolder() {
 }
 
 /* ==========================================================
-   10. SELECTING A STATION
+   12. COMMITTING A SECTION
+
+   Tune in preserves the exact free-marker position.
+   Direct section links can align the marker to their station.
    ========================================================== */
 
 function tuneSection(index, options = {}) {
   const {
     syncHash = true,
     immediate = false,
-    opener = UI.range,
+    opener = UI.tune,
+    alignMarker = true,
   } = options;
 
   index = normalizeIndex(index);
-  const version = ++state.tuneVersion;
 
-  previewSection(index, !immediate);
+  const version = ++state.tuneVersion;
+  state.pendingIndex = index;
+
+  if (alignMarker) {
+    browsePosition(index, !immediate);
+  }
+
   setText("receiver-status", `Tuning / ${sections[index].nav}`);
 
-  if (syncHash) writeHash(sections[index].id);
+  if (syncHash) {
+    writeHash(sections[index].id);
+  }
 
   Motion.land(index, () => {
-    if (version !== state.tuneVersion) return;
+    if (version !== state.tuneVersion) {
+      return;
+    }
 
+    state.pendingIndex = null;
     state.active = index;
+
     setText("receiver-status", `Tuned / ${sections[index].nav}`);
     announce(`${sections[index].title} folder opened.`);
+
     void openFolder(index, opener);
   }, immediate);
 }
 
 /* ==========================================================
-   11. URL AND INTERNAL LINK NAVIGATION
+   13. URL AND INTERNAL LINK NAVIGATION
    ========================================================== */
 
 function readHash() {
@@ -1291,7 +1713,10 @@ function readHash() {
 function writeHash(id) {
   const url = new URL(location.href);
   url.hash = id;
-  if (url.hash === location.hash) return;
+
+  if (url.hash === location.hash) {
+    return;
+  }
 
   try {
     history.pushState(null, "", url);
@@ -1303,15 +1728,21 @@ function writeHash(id) {
 function setupNavigation() {
   function synchronize() {
     const id = readHash();
-    const index = sections.findIndex((section) => section.id === id);
+    const index = sections.findIndex(
+      (section) => section.id === id
+    );
 
     if (index >= 0) {
-      const pending = Motion.completion && state.preview === index;
-      const open = UI.dialog.open &&
+      const pending = state.pendingIndex === index;
+
+      const alreadyOpen =
+        UI.dialog.open &&
         UI.dialog.dataset.section === id &&
         !UI.dialog.classList.contains("is-closing");
 
-      if (pending || open) return;
+      if (pending || alreadyOpen) {
+        return;
+      }
 
       tuneSection(index, {
         syncHash: false,
@@ -1320,6 +1751,8 @@ function setupNavigation() {
       });
     } else {
       state.tuneVersion += 1;
+      state.pendingIndex = null;
+
       Motion.stopImmediately();
       void closeFolder({ syncHash: false });
     }
@@ -1332,36 +1765,56 @@ function setupNavigation() {
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
-      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
       !(event.target instanceof Element)
-    ) return;
+    ) {
+      return;
+    }
 
     const anchor = event.target.closest('a[href^="#"]');
-    if (!anchor || anchor.hasAttribute("download")) return;
+
+    if (!anchor || anchor.hasAttribute("download")) {
+      return;
+    }
 
     let id;
+
     try {
-      id = decodeURIComponent(anchor.getAttribute("href").slice(1));
+      id = decodeURIComponent(
+        anchor.getAttribute("href").slice(1)
+      );
     } catch {
       return;
     }
 
-    const index = sections.findIndex((section) => section.id === id);
-    if (index < 0) return;
+    const index = sections.findIndex(
+      (section) => section.id === id
+    );
+
+    if (index < 0) {
+      return;
+    }
 
     event.preventDefault();
+
     tuneSection(index, { opener: anchor });
   });
 }
 
 /* ==========================================================
-   12. CONTROLS AND CLEANUP
+   14. LIFECYCLE AND CLEANUP
    ========================================================== */
 
 function finishFolderAnimations() {
   try {
     state.folderAnimation?.finish();
-    state.itemAnimations.forEach((animation) => animation.finish());
+
+    state.itemAnimations.forEach((animation) => {
+      animation.finish();
+    });
   } catch {
     // An animation may already be complete.
   }
@@ -1370,6 +1823,7 @@ function finishFolderAnimations() {
 function setupLifecycle() {
   UI.spin.addEventListener("click", () => {
     state.tuneVersion += 1;
+    state.pendingIndex = null;
 
     if (Motion.mode === "spinning") {
       Motion.pause();
@@ -1380,20 +1834,24 @@ function setupLifecycle() {
 
   reducedMotion.addEventListener("change", () => {
     const pending = Motion.completion;
+
     Motion.stopImmediately();
 
     state.markerAnimation?.cancel();
     state.markerAnimation = null;
+
     moveMarker(false);
     finishFolderAnimations();
 
-    // Finish the intended selection without spinning.
+    // Preserve a committed selection without requiring motion.
     pending?.();
   });
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       state.tuneVersion += 1;
+      state.pendingIndex = null;
+
       Motion.stopImmediately();
       finishFolderAnimations();
     } else {
@@ -1403,9 +1861,13 @@ function setupLifecycle() {
 
   window.addEventListener("pagehide", () => {
     state.tuneVersion += 1;
+    state.pendingIndex = null;
+
     Motion.stopImmediately();
+
     state.markerAnimation?.cancel();
     state.markerAnimation = null;
+
     finishFolderAnimations();
   });
 
@@ -1421,7 +1883,7 @@ function setupLifecycle() {
 }
 
 /* ==========================================================
-   13. INITIALIZE
+   15. INITIALIZE
    ========================================================== */
 
 function initialize() {
@@ -1433,14 +1895,17 @@ function initialize() {
     buildRadio();
 
     UI.receiver.hidden = false;
-    previewSection(0, false);
+
+    browsePosition(0, false);
 
     setupRadio();
     setupFolder();
     setupNavigation();
     setupLifecycle();
 
-    const index = sections.findIndex((section) => section.id === readHash());
+    const index = sections.findIndex(
+      (section) => section.id === readHash()
+    );
 
     if (index >= 0) {
       tuneSection(index, {
@@ -1453,11 +1918,17 @@ function initialize() {
     }
   } catch (error) {
     console.error(error);
-    if (UI.receiver) UI.receiver.hidden = false;
+
+    if (UI.receiver) {
+      UI.receiver.hidden = false;
+    }
 
     const errorMessage = get("site-error");
+
     if (errorMessage) {
-      errorMessage.textContent = `The portfolio could not start: ${error.message}`;
+      errorMessage.textContent =
+        `The portfolio could not start: ${error.message}`;
+
       errorMessage.hidden = false;
     }
   }
