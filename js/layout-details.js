@@ -471,33 +471,14 @@ function initializeCardImages() {
 function animate(element, frames, delay = 0) {
   if (reducedMotion.matches || !element.animate) return;
 
-  const first = frames[0];
-  const last = frames[frames.length - 1];
+  const sequence = instrumentSequence(frames, 260);
 
-  let middle = { ...last };
-
-  if (String(first.transform).includes("scaleX(0)")) {
-    middle = { ...last, transform: "scaleX(0.25)" };
-  } else if (first.transform === "scale(0)") {
-    middle = { ...last, transform: "scale(0.3)" };
-  } else if (first.clipPath) {
-    middle = { clipPath: "inset(0 75% 0 0)" };
-  }
-
-  const animation = element.animate(
-    [
-      { ...first, offset: 0 },
-      { ...middle, offset: 0.35 },
-      { ...middle, offset: 0.5 },
-      { ...last, offset: 1 },
-    ],
-    {
-      duration: 220,
-      delay,
-      easing: "cubic-bezier(.16,1,.3,1)",
-      fill: "both",
-    }
-  );
+  const animation = element.animate(sequence.frames, {
+    duration: sequence.duration,
+    delay,
+    easing: "linear",
+    fill: "both",
+  });
 
   animations.push(animation);
 
