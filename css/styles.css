@@ -1,20 +1,4 @@
 /* ==========================================================
-   1. DESIGN TOKENS
-
-   Supplied palette:
-   Black         #0B0907
-   Charcoal      #1A1511
-   Cream         #EADFC4
-   Mustard       #E9A93B
-   Burnt orange  #E4691F
-   Teal          #3FA9A0
-
-   Dark is the fallback theme.
-   A light system preference selects the cream theme.
-   JavaScript can override either with data-theme.
-   ========================================================== */
-
-/* ==========================================================
    DESIGN TOKENS
    ========================================================== */
 
@@ -1145,5 +1129,4 @@ body.disk-idle .selector {
   :focus-visible {
     outline-color: Highlight;
   }
-
 }
