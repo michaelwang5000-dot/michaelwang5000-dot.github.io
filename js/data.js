@@ -21,19 +21,19 @@ export const assets = {
    ========================================================== */
 
 export const SITE = {
-  name: "Your Name",
+  name: "Michael Wang",
 
   meta: {
-    title: "Your Name | Portfolio",
+    title: "Michael Wang | Portfolio",
     description:
-      "Personal website, projects, and résumé of Your Name.",
+      "Portfolio",
   },
 
   hero: {
-    eyebrow: "Student · Creator · Curious human",
-    role: "Building useful things and learning along the way.",
+    eyebrow: "Student · Electrical Engineer · Third Rate Artist",
+    role: "",
     summary:
-      "I'm interested in technology, design, and solving real-world problems. Welcome to my little corner of the internet.",
+      "I'm interested in anything involving designing and creating.",
     exploreSection: "projects",
     resumeUrl: "",
   },
@@ -41,7 +41,7 @@ export const SITE = {
   receiver: {
     title: "Portfolio receiver",
     help:
-      "Move the tuner or select a station to open its folder.",
+      "Move the tuner to open its folder.",
     band: "FM / INDEX",
     frequencyMin: 88,
     frequencyMax: 108,
@@ -54,10 +54,10 @@ export const SITE = {
       title: "About me",
       type: "prose",
       enabled: true,
-      eyebrow: "A little introduction",
+      eyebrow: "Introduction",
       paragraphs: [
-        "Hi! I'm a student at the University of Michigan exploring the intersection of technology and creativity.",
-        "Outside of class, I enjoy working on personal projects, meeting new people, and finding new things to learn.",
+        "I'm a student at the University of Michigan studying Electrical Engineering.",
+        "Outside of class, I enjoy working on personal projects, reading books, watching shows, and illustrating.",
       ],
     },
 
