@@ -37,7 +37,11 @@ function initializePageDetails() {
   const art = get("art-field");
   const channel = document.querySelector(".memory-readout-top");
 
-  const margins = ["left", "right"].map((side) => {
+  /*
+    These readouts describe the portfolio interface.
+    They are not measurements from physical electronics.
+  */
+  const fields = ["left", "right"].map((side) => {
     const field = node(
       "div",
       `margin-instruments margin-instruments-${side}`
@@ -45,144 +49,380 @@ function initializePageDetails() {
 
     field.setAttribute("aria-hidden", "true");
 
+    const heading = node(
+      "div",
+      "margin-heading",
+      side === "left" ? "SECTION BUS" : "CHANNEL ROUTE"
+    );
+
     const rail = node("div", "margin-rail");
 
     for (let i = 0; i <= 36; i += 1) {
       const tick = node(
         "span",
-        i % 6 === 0 ? "margin-tick is-major" : "margin-tick"
+        i % 6 === 0
+          ? "margin-tick is-major"
+          : "margin-tick"
       );
+
       tick.style.top = `${i / 36 * 100}%`;
       rail.append(tick);
     }
 
-    field.append(rail);
+    const connections = node("div", "margin-connections");
 
-    for (let i = 0; i < 3; i += 1) {
-      field.append(
-        node("span", "margin-node"),
-        node("span", "margin-leader")
+    sections.forEach((section, index) => {
+      const point = node("div", "margin-connection");
+
+      point.style.top =
+        `${12 + index / Math.max(1, sections.length - 1) * 68}%`;
+
+      const pad = node("span", "margin-pad");
+
+      const label = node(
+        "span",
+        "margin-pad-label",
+        `CH ${String(index + 1).padStart(2, "0")}`
       );
-    }
+
+      point.append(pad, label);
+      connections.append(point);
+    });
+
+    /*
+      Three orthogonal trace segments.
+      Their endpoints are tied to the selected channel position.
+    */
+    const traces = Array.from({ length: 3 }, () => {
+      return node("span", "margin-trace");
+    });
+
+    const readout = node("div", "margin-readout");
+    const number = node("strong", "margin-channel-number", "01");
+    const title = node("span", "margin-section-name");
+    const detail = node(
+      "span",
+      "margin-readout-detail",
+      side === "left" ? "INDEX / ACTIVE" : "ROUTE / SELECTED"
+    );
+
+    readout.append(number, title, detail);
+
+    const bracket = node("span", "margin-bracket");
+    const scope = node("span", "margin-scope");
 
     field.append(
-      node("span", "margin-bracket"),
-      node("span", "margin-scope")
+      heading,
+      rail,
+      connections,
+      ...traces,
+      readout,
+      bracket,
+      scope
     );
 
     document.body.prepend(field);
-    return field;
+
+    return {
+      side,
+      field,
+      connections: [...connections.children],
+      traces,
+      readout,
+      number,
+      title,
+      bracket,
+      scope,
+    };
   });
 
   let highlighted = -1;
+  let animations = [];
+  let pendingLayout = 0;
+
+  function cancelAnimations() {
+    animations.forEach((animation) => animation.cancel());
+    animations = [];
+  }
+
+  function play(element, frames, delay = 0, time = 150) {
+    if (
+      reducedMotion.matches ||
+      typeof element.animate !== "function"
+    ) {
+      return;
+    }
+
+    const animation = element.animate(frames, {
+      duration: time,
+      delay,
+      easing: "cubic-bezier(.16,1,.3,1)",
+      fill: "both",
+    });
+
+    animations.push(animation);
+
+    animation.finished.then(() => {
+      animations = animations.filter((item) => item !== animation);
+      animation.cancel();
+    }).catch(() => {
+      animations = animations.filter((item) => item !== animation);
+    });
+  }
+
+  function positionRoutes(index, animate = false) {
+    if (!sections[index]) return;
+
+    if (animate) {
+      cancelAnimations();
+    }
+
+    fields.forEach((item) => {
+      const {
+        side,
+        field,
+        connections,
+        traces,
+        readout,
+        number,
+        title,
+        bracket,
+        scope,
+      } = item;
+
+      const leftSide = side === "left";
+      const width = field.clientWidth;
+      const height = field.clientHeight;
+
+      const fraction = index / Math.max(1, sections.length - 1);
+      const channelY = height * (0.12 + fraction * 0.68);
+
+      /*
+        Asymmetric routing:
+        left reads upward into a short trace;
+        right routes down into a longer return path.
+      */
+      const railX = width * (leftSide ? 0.32 : 0.7);
+      const destinationX = width * (leftSide ? 0.78 : 0.22);
+
+      const destinationY = Math.max(
+        110,
+        Math.min(
+          height - 110,
+          channelY + (leftSide ? -74 : 96)
+        )
+      );
+
+      const elbowX = railX + (destinationX - railX) * 0.5;
+
+      field.style.setProperty("--margin-rail-x", `${railX}px`);
+
+      connections.forEach((connection, connectionIndex) => {
+        connection.classList.toggle(
+          "is-active",
+          connectionIndex === index
+        );
+
+        connection.style.left = `${railX}px`;
+      });
+
+      const first = traces[0];
+      first.style.left = `${Math.min(railX, elbowX)}px`;
+      first.style.top = `${channelY}px`;
+      first.style.width = `${Math.abs(elbowX - railX)}px`;
+      first.style.height = "1px";
+      first.style.transformOrigin = leftSide ? "left" : "right";
+
+      const second = traces[1];
+      second.style.left = `${elbowX}px`;
+      second.style.top = `${Math.min(channelY, destinationY)}px`;
+      second.style.width = "1px";
+      second.style.height = `${Math.abs(destinationY - channelY)}px`;
+      second.style.transformOrigin =
+        destinationY < channelY ? "bottom" : "top";
+
+      const third = traces[2];
+      third.style.left = `${Math.min(elbowX, destinationX)}px`;
+      third.style.top = `${destinationY}px`;
+      third.style.width = `${Math.abs(destinationX - elbowX)}px`;
+      third.style.height = "1px";
+      third.style.transformOrigin = leftSide ? "left" : "right";
+
+      readout.style.left = leftSide ? "42%" : "6%";
+      readout.style.top = `${destinationY + 16}px`;
+
+      number.textContent = String(index + 1).padStart(2, "0");
+      title.textContent = sections[index].nav;
+
+      bracket.style.left = `${destinationX}px`;
+      bracket.style.top = `${destinationY - 8}px`;
+
+      scope.style.left = leftSide ? "-18px" : "auto";
+      scope.style.right = leftSide ? "auto" : "-24px";
+      scope.style.top = `${Math.max(40, height * 0.62)}px`;
+
+      /*
+        The partial arc indicates the selected index,
+        not a fictitious electrical waveform measurement.
+      */
+      scope.style.rotate = `${fraction * 150 + (leftSide ? 0 : 110)}deg`;
+
+      if (animate) {
+        play(
+          first,
+          [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }]
+        );
+
+        play(
+          second,
+          [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }],
+          17
+        );
+
+        play(
+          third,
+          [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+          34
+        );
+
+        play(
+          bracket,
+          [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }],
+          34
+        );
+
+        /*
+          Small alignment correction, like an instrument
+          acquisition tick. No flashes or opacity animation.
+        */
+        play(
+          readout,
+          [
+            { transform: "translateY(3px)" },
+            { transform: "translateY(0)" },
+          ],
+          51,
+          120
+        );
+      }
+    });
+  }
 
   function layout() {
     const container = document.querySelector(".hero.container");
 
     if (container) {
       const bounds = container.getBoundingClientRect();
-      const width = Math.max(0, Math.min(bounds.left - 20, 180));
 
-      margins.forEach((margin) => {
-        margin.style.width = `${width}px`;
+      const availableWidth = Math.max(
+        0,
+        Math.min(bounds.left - 20, 210)
+      );
+
+      fields.forEach(({ field }) => {
+        field.style.width = `${availableWidth}px`;
       });
     }
 
-    if (!memory || !art) return;
+    if (memory && art) {
+      const parent = memory.getBoundingClientRect();
+      const bounds = art.hidden
+        ? parent
+        : art.getBoundingClientRect();
+
+      const x = bounds.left - parent.left + bounds.width / 2;
+      const y = bounds.top - parent.top + bounds.height / 2;
+
+      /*
+        Bigger than the previous 28% / 38% calculation.
+
+        The 0.64 factor keeps a rotating square's diagonal
+        within the artwork's smaller dimension, with a margin.
+      */
+      const size = Math.max(
+        40,
+        Math.min(
+          310,
+          bounds.width * 0.42,
+          bounds.height * 0.64
+        )
+      );
+
+      memory.style.setProperty("--disk-center-x", `${x}px`);
+      memory.style.setProperty("--disk-center-y", `${y}px`);
+      memory.style.setProperty("--centered-disk-size", `${size}px`);
+
+      if (channel) {
+        channel.style.top =
+          `${Math.max(0, bounds.top - parent.top - 44)}px`;
+      }
+    }
 
     /*
-      Use the actual artwork rectangle, not the full memory field.
-      If art is unavailable, use the memory field as a fallback.
+      Resize updates geometry without replaying animation.
     */
-    const parent = memory.getBoundingClientRect();
-    const bounds = art.hidden ? parent : art.getBoundingClientRect();
-
-    const x = bounds.left - parent.left + bounds.width / 2;
-    const y = bounds.top - parent.top + bounds.height / 2;
-
-    /*
-      A rotating square's diagonal is size × sqrt(2).
-      This deliberately uses a much smaller size, leaving artwork
-      around it visible and keeping the full rotation inside the art.
-    */
-    const size = Math.max(
-      40,
-      Math.min(240, bounds.width * 0.28, bounds.height * 0.38)
-    );
-
-    memory.style.setProperty("--disk-center-x", `${x}px`);
-    memory.style.setProperty("--disk-center-y", `${y}px`);
-    memory.style.setProperty("--centered-disk-size", `${size}px`);
-
-    if (channel) {
-      channel.style.top =
-        `${Math.max(0, bounds.top - parent.top - 44)}px`;
+    if (highlighted >= 0) {
+      positionRoutes(highlighted, false);
     }
   }
 
-  function reroute(index) {
-    if (index === highlighted) return;
-    highlighted = index;
+  function queueLayout() {
+    if (pendingLayout) return;
 
-    margins.forEach((margin, side) => {
-      const nodes = [...margin.querySelectorAll(".margin-node")];
-      const leaders = [...margin.querySelectorAll(".margin-leader")];
-
-      nodes.forEach((point, i) => {
-        const top = 12 + ((index * 13 + i * 27 + side * 19) % 70);
-        const left = side ? 55 - i * 8 : 24 + i * 12;
-
-        point.style.top = `${top}%`;
-        point.style.left = `${left}%`;
-
-        const leader = leaders[i];
-        leader.style.top = `${top}%`;
-        leader.style.left = `${left}%`;
-        leader.style.width = `${24 + ((index + i + side) % 4) * 9}px`;
-        leader.style.transform =
-          `rotate(${side ? -1 : 1 * (i + 1)}deg)`;
-      });
-
-      const bracket = margin.querySelector(".margin-bracket");
-      const scope = margin.querySelector(".margin-scope");
-
-      bracket.style.top = `${18 + index % 4 * 14}%`;
-      bracket.style.left = side ? "18%" : "58%";
-
-      scope.style.top = `${52 - index % 3 * 12}%`;
-      scope.style.left = side ? "-12px" : "24%";
-      scope.style.transform = `rotate(${index * 17 + side * 70}deg)`;
+    pendingLayout = requestAnimationFrame(() => {
+      pendingLayout = 0;
+      layout();
     });
   }
 
   window.addEventListener("portfolio:highlight", (event) => {
-    reroute(event.detail.index);
+    const index = Number(event.detail?.index);
+
+    if (
+      !Number.isInteger(index) ||
+      !sections[index] ||
+      index === highlighted
+    ) {
+      return;
+    }
+
+    highlighted = index;
+    positionRoutes(index, true);
   });
 
-  window.addEventListener("resize", layout);
+  window.addEventListener("resize", queueLayout);
 
-  if ("ResizeObserver" in window && memory) {
-    const observer = new ResizeObserver(layout);
-    observer.observe(memory);
+  if ("ResizeObserver" in window) {
+    const observer = new ResizeObserver(queueLayout);
+
+    if (memory) observer.observe(memory);
     if (art) observer.observe(art);
+
+    fields.forEach(({ field }) => observer.observe(field));
   }
 
   if (art) {
-    const observer = new MutationObserver(layout);
+    const observer = new MutationObserver(queueLayout);
+
     observer.observe(art, {
       attributes: true,
       attributeFilter: ["hidden"],
     });
   }
 
-  layout();
-
-  const active = get("station-list")?.querySelector(
-    '[aria-current="location"]'
-  );
+  reducedMotion.addEventListener("change", () => {
+    cancelAnimations();
+    layout();
+  });
 
   const buttons = [...document.querySelectorAll(".station-button")];
-  reroute(Math.max(0, buttons.indexOf(active)));
+  const active = buttons.findIndex(
+    (button) => button.getAttribute("aria-current") === "location"
+  );
+
+  highlighted = Math.max(0, active);
+
+  layout();
 }
 
 /* ==========================================================
