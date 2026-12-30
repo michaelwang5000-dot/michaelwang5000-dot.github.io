@@ -145,30 +145,49 @@ function initializePageDetails() {
     animations = [];
   }
 
-  function play(element, frames, delay = 0, time = 150) {
-    if (
-      reducedMotion.matches ||
-      typeof element.animate !== "function"
-    ) {
-      return;
-    }
+ function play(element, frames, delay = 0, time = 180) {
+  if (
+    reducedMotion.matches ||
+    typeof element.animate !== "function"
+  ) {
+    return;
+  }
 
-    const animation = element.animate(frames, {
+  const first = frames[0];
+  const last = frames[frames.length - 1];
+
+  let middle = { ...last };
+
+  if (String(first.transform).includes("scaleX(0)")) {
+    middle = { ...last, transform: "scaleX(0.25)" };
+  } else if (String(first.transform).includes("scaleY(0)")) {
+    middle = { ...last, transform: "scaleY(0.25)" };
+  }
+
+  const animation = element.animate(
+    [
+      { ...first, offset: 0 },
+      { ...middle, offset: 0.36 },
+      { ...middle, offset: 0.52 },
+      { ...last, offset: 1 },
+    ],
+    {
       duration: time,
       delay,
       easing: "cubic-bezier(.16,1,.3,1)",
       fill: "both",
-    });
+    }
+  );
 
-    animations.push(animation);
+  animations.push(animation);
 
-    animation.finished.then(() => {
-      animations = animations.filter((item) => item !== animation);
-      animation.cancel();
-    }).catch(() => {
-      animations = animations.filter((item) => item !== animation);
-    });
-  }
+  animation.finished.then(() => {
+    animations = animations.filter((item) => item !== animation);
+    animation.cancel();
+  }).catch(() => {
+    animations = animations.filter((item) => item !== animation);
+  });
+}
 
   function positionRoutes(index, animate = false) {
     if (!sections[index]) return;
@@ -471,19 +490,46 @@ function initializeCardImages() {
     animations = [];
   }
 
-  function animate(element, frames, delay = 0) {
-    if (reducedMotion.matches || !element.animate) return;
+function animate(element, frames, delay = 0) {
+  if (reducedMotion.matches || !element.animate) return;
 
-    const animation = element.animate(frames, {
-      duration: 150,
+  const first = frames[0];
+  const last = frames[frames.length - 1];
+
+  let middle = { ...last };
+
+  if (String(first.transform).includes("scaleX(0)")) {
+    middle = { ...last, transform: "scaleX(0.25)" };
+  } else if (first.transform === "scale(0)") {
+    middle = { ...last, transform: "scale(0.3)" };
+  } else if (first.clipPath) {
+    middle = { clipPath: "inset(0 75% 0 0)" };
+  }
+
+  const animation = element.animate(
+    [
+      { ...first, offset: 0 },
+      { ...middle, offset: 0.35 },
+      { ...middle, offset: 0.5 },
+      { ...last, offset: 1 },
+    ],
+    {
+      duration: 220,
       delay,
       easing: "cubic-bezier(.16,1,.3,1)",
       fill: "both",
-    });
+    }
+  );
 
-    animations.push(animation);
-    animation.finished.then(() => animation.cancel()).catch(() => {});
-  }
+  animations.push(animation);
+
+  animation.finished.then(() => {
+    animations = animations.filter((item) => item !== animation);
+    animation.cancel();
+  }).catch(() => {
+    animations = animations.filter((item) => item !== animation);
+  });
+}
 
   function cancelHide() {
     clearTimeout(hideTimer);
