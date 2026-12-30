@@ -9,8 +9,8 @@
    ========================================================== */
 
 export const assets = {
-  diskDark: "assets/FM_floppydisk.png",
-  diskLight: "assets/FM_floppydisk.png",
+  diskDark: "assets/FM_Floppy_centered_circle.png",
+  diskLight: "assets/FM_Floppy_centered_circle.png",
   logo: "assets/王涛HollowBorderVertical.png",
 };
 
