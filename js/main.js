@@ -1461,22 +1461,4 @@ function initialize() {
   }
 }
 
-initialize();Adjust the experienceEdit the tokens in css/styles.css:/* Maximum speed: nominal four frames per revolution at 60 Hz */
---idle-spin-speed: 5400;
-
-/* Gradual acceleration */
---duration-startup: 1500ms;
-
-/* Minimum braking time; exact landing can add a little time */
---duration-brake: 1100ms;
-
-/* Final wave fade before the folder opens */
---duration-signal-settle: 180ms;
-
-/* Chaotic signal layers */
---signal-layer-count: 3;
---signal-sample-count: 97;
-
-/* Subtle angular image trails */
---trail-angle: 18;
---trail-opacity: 0.1;
+initialize();
