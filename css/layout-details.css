@@ -1,0 +1,280 @@
+/* ==========================================================
+   1. CENTERED DISK AND CHANNEL PLACEMENT
+   ========================================================== */
+
+.memory-field {
+  --centered-disk-size: 220px;
+  --disk-center-x: 50%;
+  --disk-center-y: 50%;
+}
+
+.memory-field .disk-stage {
+  left: var(--disk-center-x);
+  top: var(--disk-center-y);
+  right: auto;
+  bottom: auto;
+
+  width: var(--centered-disk-size);
+  height: var(--centered-disk-size);
+
+  transform: translate(-50%, -50%);
+}
+
+/* Above the artwork, with no dark label block. */
+.memory-readout-top {
+  top: 0;
+  right: 8%;
+  padding: 0;
+  background: transparent;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.memory-readout-top strong {
+  font-size: 24px;
+}
+
+/* ==========================================================
+   2. DIM, NONINTERACTIVE MARGIN INSTRUMENTS
+   ========================================================== */
+
+.margin-instruments {
+  position: fixed;
+  top: 130px;
+  bottom: 80px;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--accent);
+  opacity: 0.25;
+}
+
+.margin-instruments-left {
+  left: 0;
+}
+
+.margin-instruments-right {
+  right: 0;
+  opacity: 0.19;
+}
+
+.margin-rail {
+  position: absolute;
+  top: 5%;
+  bottom: 10%;
+  left: 42%;
+  width: 1px;
+  background: var(--line);
+}
+
+.margin-tick {
+  position: absolute;
+  left: 0;
+  width: 8px;
+  height: 1px;
+  background: var(--line);
+}
+
+.margin-tick.is-major {
+  width: 17px;
+  background: currentColor;
+}
+
+.margin-node {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border: 1px solid currentColor;
+}
+
+.margin-leader {
+  position: absolute;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left;
+}
+
+.margin-bracket {
+  position: absolute;
+  width: 26px;
+  height: 40px;
+  border-left: 1px solid currentColor;
+  border-top: 1px solid currentColor;
+}
+
+.margin-scope {
+  position: absolute;
+  width: 86px;
+  height: 86px;
+  border: 1px solid transparent;
+  border-top-color: currentColor;
+  border-right-color: currentColor;
+  border-radius: 50%;
+}
+
+/* ==========================================================
+   3. CARDS WITH OPTIONAL IMAGES
+   ========================================================== */
+
+.card[data-preview-images] {
+  position: relative;
+}
+
+.card[data-preview-images]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+
+.card.is-image-active {
+  border-color: var(--accent);
+}
+
+.card-image-hint {
+  display: block;
+  margin-top: 16px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* ==========================================================
+   4. TOP-LAYER SIDE PREVIEW
+
+   This lives inside the native dialog, not behind its backdrop.
+   Fixed positioning allows it to occupy the area left of the sheet.
+   ========================================================== */
+
+.card-image-preview {
+  position: fixed;
+  z-index: 20;
+  width: 280px;
+  max-height: calc(100dvh - 32px);
+  padding: 10px;
+  background: var(--black);
+  color: var(--cream);
+  border: 1px solid var(--line);
+  overflow: visible;
+  pointer-events: auto;
+}
+
+.preview-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preview-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+}
+
+.preview-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  opacity: 1;
+  filter: none;
+}
+
+.preview-caption {
+  align-self: stretch;
+  margin: 0;
+  color: var(--cream);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.preview-image-error {
+  color: var(--cream);
+  font-size: 13px;
+}
+
+.preview-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.preview-corner-top {
+  top: -4px;
+  left: -4px;
+  border-top: 2px solid var(--accent);
+  border-left: 2px solid var(--accent);
+  transform-origin: top left;
+}
+
+.preview-corner-bottom {
+  right: -4px;
+  bottom: -4px;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform-origin: bottom right;
+}
+
+/* Fixed HTML lines: no generated SVG or artwork. */
+.preview-connector {
+  position: fixed;
+  z-index: 19;
+  height: 1px;
+  background: var(--accent);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+/* ==========================================================
+   5. INLINE FALLBACK
+   ========================================================== */
+
+.card-inline-images {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.card-inline-images .preview-image {
+  width: auto;
+  max-width: 100%;
+  max-height: 420px;
+  margin-inline: auto;
+}
+
+.card-inline-images .preview-caption {
+  color: var(--text);
+}
+
+@media (max-width: 1450px) {
+  .margin-instruments {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-connector,
+  .preview-corner {
+    will-change: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .margin-instruments {
+    display: none;
+  }
+
+  .card-image-preview,
+  .preview-corner {
+    border-color: CanvasText;
+  }
+
+  .preview-connector {
+    background: CanvasText;
+  }
+}
