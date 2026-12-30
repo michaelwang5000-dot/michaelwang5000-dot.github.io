@@ -841,6 +841,10 @@ function preview(position, snap = false) {
   applyAccent(state.preview);
   placeMarker();
   placeBracket();
+
+  window.dispatchEvent(new CustomEvent("portfolio:highlight", {
+    detail: { index: state.preview },
+  }));
 }
 
 function setupRadio() {
@@ -911,6 +915,10 @@ function renderFolder(index) {
   UI.body.replaceChildren(content);
   UI.sheet.scrollTop = 0;
   UI.dialog.dataset.section = section.id;
+
+  window.dispatchEvent(new CustomEvent("portfolio:rendered", {
+    detail: { section },
+  }));
 }
 
 function revealFolder(index, version, opener) {
