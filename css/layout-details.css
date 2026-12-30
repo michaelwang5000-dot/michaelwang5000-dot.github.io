@@ -278,3 +278,145 @@
     background: CanvasText;
   }
 }
+
+/* ==========================================================
+   FUNCTIONAL SECTION ROUTING READOUTS
+   ========================================================== */
+
+.margin-instruments {
+  --margin-rail-x: 32%;
+
+  color: #e9a93b;
+  opacity: 0.38;
+  font-family: var(--font-mono);
+}
+
+.margin-instruments-right {
+  opacity: 0.3;
+}
+
+.margin-heading {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+}
+
+.margin-rail {
+  left: var(--margin-rail-x);
+}
+
+.margin-connections {
+  position: absolute;
+  inset: 0;
+}
+
+.margin-connection {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+
+.margin-pad {
+  display: block;
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  background: var(--black);
+  transform: translateX(-3px);
+}
+
+.margin-pad-label {
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.margin-connection.is-active {
+  color: #e9a93b;
+}
+
+.margin-connection.is-active .margin-pad {
+  background: #e9a93b;
+}
+
+.margin-instruments-right .margin-connection {
+  flex-direction: row-reverse;
+  transform: translate(-100%, -50%);
+}
+
+.margin-instruments-right .margin-pad {
+  transform: translateX(3px);
+}
+
+.margin-trace {
+  position: absolute;
+  display: block;
+  background: currentColor;
+  pointer-events: none;
+}
+
+.margin-readout {
+  position: absolute;
+  display: grid;
+  gap: 5px;
+  max-width: 100px;
+}
+
+.margin-channel-number {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.margin-section-name {
+  color: var(--cream);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.margin-readout-detail {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.margin-bracket {
+  width: 16px;
+  height: 28px;
+  transform-origin: top;
+}
+
+.margin-scope {
+  width: 100px;
+  height: 100px;
+  opacity: 0.65;
+}
+
+/*
+  Hide readouts if the actual blank gutter is too narrow.
+  These remain clipped, noninteractive, and cannot cause scrolling.
+*/
+@media (max-width: 1650px) {
+  .margin-instruments {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .margin-instruments {
+    display: none;
+  }
+}
