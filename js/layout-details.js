@@ -145,39 +145,17 @@ function initializePageDetails() {
     animations = [];
   }
 
- function play(element, frames, delay = 0, time = 180) {
-  if (
-    reducedMotion.matches ||
-    typeof element.animate !== "function"
-  ) {
-    return;
-  }
+function play(element, frames, delay = 0, time = 260) {
+  if (reducedMotion.matches || !element.animate) return;
 
-  const first = frames[0];
-  const last = frames[frames.length - 1];
+  const sequence = instrumentSequence(frames, time);
 
-  let middle = { ...last };
-
-  if (String(first.transform).includes("scaleX(0)")) {
-    middle = { ...last, transform: "scaleX(0.25)" };
-  } else if (String(first.transform).includes("scaleY(0)")) {
-    middle = { ...last, transform: "scaleY(0.25)" };
-  }
-
-  const animation = element.animate(
-    [
-      { ...first, offset: 0 },
-      { ...middle, offset: 0.36 },
-      { ...middle, offset: 0.52 },
-      { ...last, offset: 1 },
-    ],
-    {
-      duration: time,
-      delay,
-      easing: "cubic-bezier(.16,1,.3,1)",
-      fill: "both",
-    }
-  );
+  const animation = element.animate(sequence.frames, {
+    duration: sequence.duration,
+    delay,
+    easing: "linear",
+    fill: "both",
+  });
 
   animations.push(animation);
 
