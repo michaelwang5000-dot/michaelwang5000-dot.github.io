@@ -315,13 +315,75 @@ function cancelAll(nextPhase = "idle") {
   state.animations.clear();
 
   state.phase = nextPhase;
+   UI.frame?.classList.remove("sequence-opening", "sequence-closing");
   return state.version;
 }
 
 function animate(node, frames, options = {}) {
   if (!node || typeof node.animate !== "function") return null;
 
-  const animation = node.animate(frames, {
+  let keyframes = frames;
+
+  /*
+    Convert simple two-keyframe transitions into:
+    first movement → short hold → second movement.
+    Multi-keyframe calibration animations retain their own structure.
+  */
+  if (!reducedMotion.matches && frames.length === 2) {
+    const first = frames[0];
+    const last = frames[1];
+
+    let middle = { ...last };
+
+    const firstTransform = String(first.transform || "");
+    const lastTransform = String(last.transform || "");
+
+    if (
+      firstTransform.includes("scaleX(0)") &&
+      lastTransform.includes("scaleX(1)")
+    ) {
+      middle = { ...last, transform: "scaleX(0.25)" };
+    } else if (
+      firstTransform.includes("scaleY(0)") &&
+      lastTransform.includes("scaleY(1)")
+    ) {
+      middle = { ...last, transform: "scaleY(0.25)" };
+    } else if (firstTransform === "scale(0)") {
+      middle = { ...last, transform: "scale(0.3)" };
+    }
+
+    const isFolder = node === UI.frame;
+    const isClosing = isFolder && state.phase === "closing";
+
+    if (isFolder) {
+      if (isClosing) {
+        keyframes = [
+          { ...first, offset: 0 },
+          { ...first, offset: 0.46 },
+          { ...first, offset: 0.57 },
+          { ...last, offset: 1 },
+        ];
+      } else {
+        middle = { transform: "translateX(5%)" };
+
+        keyframes = [
+          { ...first, offset: 0 },
+          { ...middle, offset: 0.43 },
+          { ...middle, offset: 0.53 },
+          { ...last, offset: 1 },
+        ];
+      }
+    } else {
+      keyframes = [
+        { ...first, offset: 0 },
+        { ...middle, offset: 0.38 },
+        { ...middle, offset: 0.52 },
+        { ...last, offset: 1 },
+      ];
+    }
+  }
+
+  const animation = node.animate(keyframes, {
     easing: token("--ease-out"),
     fill: "both",
     ...options,
@@ -620,6 +682,16 @@ function buildSignal() {
 
 function paintMotion(time) {
   UI.rotor.style.transform = `rotate(${state.angle}deg)`;
+  const maximumSpeed =
+  Math.max(0, numberToken("--idle-spin-speed", 1800)) / 1000;
+   
+   const atMaximum =
+     !reducedMotion.matches &&
+     state.phase === "idle" &&
+     maximumSpeed > 0 &&
+     Math.abs(state.velocity - maximumSpeed) < 0.001;
+   
+   UI.rotor.style.opacity = atMaximum ? "0.5" : "1";
   UI.signal.style.opacity = String(state.intensity * 0.5);
 
   if (state.intensity < 0.001) return;
@@ -972,6 +1044,9 @@ function revealFolder(index, version, opener) {
 
   document.body.classList.add("folder-open");
   state.phase = "opening";
+   UI.frame.classList.remove("sequence-closing", "sequence-opening");
+void UI.frame.offsetWidth;
+UI.frame.classList.add("sequence-opening");
   UI.title.focus({ preventScroll: true });
 
   const time = duration("--duration-folder-in");
@@ -991,26 +1066,7 @@ function revealFolder(index, version, opener) {
     { duration: time }
   );
 
-  const root = UI.body.firstElementChild;
-  const items = root?.matches(".stack, .grid, .keyvalue-list")
-    ? [...root.children]
-    : root ? [root] : [];
 
-  if (!reducedMotion.matches) {
-    items.forEach((item, i) => {
-      animate(
-        item,
-        [
-          { transform: "translateX(18px)" },
-          { transform: "translateX(0)" },
-        ],
-        {
-          duration: Math.max(0, time - 51),
-          delay: ((i % 3) + 1) * 17,
-        }
-      );
-    });
-  }
 
   const finish = () => {
     if (version !== state.version) return;
@@ -1053,7 +1109,7 @@ function commitSection(index, options = {}) {
   const version = cancelAll("braking");
   state.target = index;
 
-   preview(index, true);   
+  preview(index, true);
 
   if (syncHash) writeHash(sections[index].id);
 
@@ -1062,9 +1118,9 @@ function commitSection(index, options = {}) {
   const startAngle = state.angle;
   const speed = state.velocity;
   const canonical = -index * 360 / sections.length;
-  const time = instant ? 0 : duration("--duration-brake");
+  const requestedTime = instant ? 0 : duration("--duration-brake");
 
-  if (time <= 0 || reducedMotion.matches) {
+  if (requestedTime <= 0 || reducedMotion.matches) {
     state.angle += modulo(canonical - state.angle + 180, 360) - 180;
     state.velocity = 0;
     state.intensity = 0;
@@ -1073,35 +1129,55 @@ function commitSection(index, options = {}) {
     return;
   }
 
+  let time = requestedTime;
   let target;
-  let initialTangent;
+  let positionAt;
+  let velocityAt;
 
-  if (Math.abs(speed) > 0.001) {
+  if (Math.abs(speed) > 0.03) {
     const direction = Math.sign(speed);
+    const magnitude = Math.abs(speed);
+
     let distance = direction > 0
       ? modulo(canonical - startAngle, 360)
       : modulo(startAngle - canonical, 360);
 
-    /*
-      Add full turns while keeping the landing duration fixed.
-      Hermite interpolation preserves starting velocity.
-      tangent <= 3 keeps the path monotonic.
-    */
-    const minimum = Math.abs(speed) * time / 3;
+    const minimumDistance = magnitude * requestedTime / 2;
 
-    if (distance < minimum) {
-      distance += Math.ceil((minimum - distance) / 360) * 360;
+    if (distance < minimumDistance) {
+      distance += Math.ceil(
+        (minimumDistance - distance) / 360
+      ) * 360;
     }
 
     distance = Math.max(distance, 1);
+    time = 2 * distance / magnitude;
     target = startAngle + direction * distance;
-    initialTangent = speed * time;
+
+    /*
+      Velocity follows 1 - smoothstep(t).
+      Acceleration begins and ends at zero.
+      Its integral preserves the starting speed and exact landing.
+    */
+    positionAt = (t) =>
+      startAngle +
+      speed * time * (t - t ** 3 + 0.5 * t ** 4);
+
+    velocityAt = (t) =>
+      speed * (1 - t * t * (3 - 2 * t));
   } else {
-    target = startAngle + modulo(canonical - startAngle + 180, 360) - 180;
-    initialTangent = 0;
+    const delta =
+      modulo(canonical - startAngle + 180, 360) - 180;
+
+    target = startAngle + delta;
+
+    positionAt = (t) =>
+      startAngle + delta * t * t * (3 - 2 * t);
+
+    velocityAt = (t) =>
+      delta * (6 * t - 6 * t * t) / time;
   }
 
-  const delta = target - startAngle;
   const started = performance.now();
   const initialIntensity = state.intensity;
 
@@ -1109,19 +1185,12 @@ function commitSection(index, options = {}) {
     if (version !== state.version) return;
 
     const t = clamp((now - started) / time, 0, 1);
-    const t2 = t * t;
-    const t3 = t2 * t;
+    const smooth = t * t * (3 - 2 * t);
 
-    state.angle =
-      startAngle +
-      delta * (-2 * t3 + 3 * t2) +
-      initialTangent * (t3 - 2 * t2 + t);
+    state.angle = positionAt(t);
+    state.velocity = velocityAt(t);
+    state.intensity = initialIntensity * (1 - smooth);
 
-    state.velocity =
-      (delta * (-6 * t2 + 6 * t) +
-       initialTangent * (3 * t2 - 4 * t + 1)) / time;
-
-    state.intensity = initialIntensity * (1 - t);
     paintMotion(now);
 
     if (t < 1) {
@@ -1131,6 +1200,7 @@ function commitSection(index, options = {}) {
       state.angle = target;
       state.velocity = 0;
       state.intensity = 0;
+
       paintMotion(now);
       revealFolder(index, version, opener);
     }
@@ -1147,6 +1217,9 @@ function closeFolder(syncHash = true, immediate = false) {
   endResize();
 
   const version = cancelAll("closing");
+   UI.frame.classList.remove("sequence-opening", "sequence-closing");
+void UI.frame.offsetWidth;
+UI.frame.classList.add("sequence-closing");
   state.target = null;
 
   if (!UI.dialog.open) {
