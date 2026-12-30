@@ -127,26 +127,178 @@ export const SITE = {
     },
 
     {
-      id: "skills",
-      nav: "Skills",
-      title: "Skills",
-      type: "keyvalue",
-      enabled: true,
-      eyebrow: "My toolkit",
-      items: [
-        {
-          key: "Skills",
-          values: [
-            "HTML",
-            "CSS",
-            "JavaScript",
-            "Python",
-            "Research",
-            "Communication",
-          ],
-        },
-      ],
+  id: "skills",
+  nav: "skills",
+  title: "Illustrating",
+  type: "custom",
+  enabled: true,
+  eyebrow: "Things I've drawn",
+  description:
+    "A growing collection of illustrations, sketches, and visual experiments.",
+
+  /*
+    Add one entry per artwork.
+    Paths are relative to index.html.
+
+    Replace these example entries with your own information.
+    Set year and medium to empty strings if you don't need them.
+  */
+  artworks: [
+    {
+      title: "Illustration One",
+      image: "assets/illustrations/illustration-01.png",
+      alt: "Describe what this illustration depicts.",
+      year: "",
+      medium: "",
+      description: "",
     },
+    {
+      title: "Illustration Two",
+      image: "assets/illustrations/illustration-02.png",
+      alt: "Describe what this illustration depicts.",
+      year: "",
+      medium: "",
+      description: "",
+    },
+  ],
+
+  /*
+    The existing custom renderer calls this function.
+    Every artwork entry automatically becomes a gallery card.
+  */
+  render({ createElement, createLink }) {
+    const gallery = createElement("div", "illustration-gallery");
+
+    const artworks = Array.isArray(this.artworks)
+      ? this.artworks
+      : [];
+
+    if (artworks.length === 0) {
+      gallery.append(
+        createElement(
+          "p",
+          "illustration-empty",
+          "New illustrations will be added here."
+        )
+      );
+
+      return gallery;
+    }
+
+    artworks.forEach((artwork, index) => {
+      const figure = createElement("figure", "illustration-card");
+
+      /*
+        Open the original image in a new tab.
+        Uses the existing safe link helper.
+      */
+      const link = createLink(
+        {
+          label: "",
+          url: artwork.image,
+          newTab: true,
+        },
+        "illustration-image-link"
+      );
+
+      if (link) {
+        link.setAttribute(
+          "aria-label",
+          `View ${artwork.title || "illustration"} at full size (opens in a new tab)`
+        );
+
+        const image = document.createElement("img");
+
+        image.className = "illustration-image";
+        image.alt = artwork.alt || artwork.title || "Illustration";
+        image.loading = "lazy";
+        image.decoding = "async";
+
+        image.addEventListener("error", () => {
+          /*
+            Replace a broken image with a readable message.
+            Keep the caption so the page remains understandable.
+          */
+          link.replaceWith(
+            createElement(
+              "div",
+              "illustration-missing",
+              "Image unavailable"
+            )
+          );
+        }, { once: true });
+
+        // Use the validated URL from createLink.
+        image.src = link.href;
+
+        link.append(image);
+        figure.append(link);
+      } else {
+        figure.append(
+          createElement(
+            "div",
+            "illustration-missing",
+            "Add an image path for this artwork."
+          )
+        );
+      }
+
+      const caption = createElement(
+        "figcaption",
+        "illustration-caption"
+      );
+
+      const heading = createElement(
+        "div",
+        "illustration-caption-heading"
+      );
+
+      const number = createElement(
+        "span",
+        "illustration-number",
+        String(index + 1).padStart(2, "0")
+      );
+
+      number.setAttribute("aria-hidden", "true");
+
+      heading.append(
+        number,
+        createElement(
+          "h3",
+          "illustration-title",
+          artwork.title || "Untitled"
+        )
+      );
+
+      caption.append(heading);
+
+      const details = [artwork.year, artwork.medium]
+        .filter(Boolean)
+        .join(" / ");
+
+      if (details) {
+        caption.append(
+          createElement("p", "illustration-meta", details)
+        );
+      }
+
+      if (artwork.description) {
+        caption.append(
+          createElement(
+            "p",
+            "illustration-description",
+            artwork.description
+          )
+        );
+      }
+
+      figure.append(caption);
+      gallery.append(figure);
+    });
+
+    return gallery;
+  },
+},
 
     {
       id: "contact",
