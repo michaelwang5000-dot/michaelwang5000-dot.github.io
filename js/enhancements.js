@@ -11,7 +11,7 @@
 
 const ENHANCEMENTS = {
   background: {
-    enabled: false,
+    enabled: true,
     image: "assets/background",
 
     // Width is always restricted to the disk workspace.
