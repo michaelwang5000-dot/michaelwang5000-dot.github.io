@@ -15,15 +15,9 @@ export const assets = {
 };
 
 /* ==========================================================
-   2. SITE CONTENT
-
-   Content belongs here.
-   Design and motion settings belong in css/styles.css.
-
-   Enable between 3 and 12 sections.
-
-   Built-in section types:
-   prose, entries, projects, keyvalue, links, custom
+   CONTENT
+   Enable 3–12 sections.
+   Types: prose, entries, projects, keyvalue, links, custom.
    ========================================================== */
 
 export const SITE = {
@@ -41,8 +35,6 @@ export const SITE = {
     summary:
       "I'm interested in technology, design, and solving real-world problems. Welcome to my little corner of the internet.",
     exploreSection: "projects",
-
-    // Set to "assets/resume.pdf" after uploading your résumé.
     resumeUrl: "",
   },
 
@@ -51,9 +43,6 @@ export const SITE = {
     help:
       "Move the tuner or select a station to open its folder.",
     band: "FM / INDEX",
-    tuneButton: "Tune in",
-
-    // This is a visual station scale, not a real radio frequency.
     frequencyMin: 88,
     frequencyMax: 108,
   },
@@ -185,7 +174,6 @@ export const SITE = {
       ],
     },
 
-    // Example disabled section.
     {
       id: "notes",
       nav: "Notes",
@@ -200,10 +188,6 @@ export const SITE = {
 
     /*
       COPY-PASTE TEMPLATE
-
-      Copy this object into the sections array.
-      Remove the surrounding comment.
-      Use a unique id and set enabled to true.
 
       {
         id: "new-section",
