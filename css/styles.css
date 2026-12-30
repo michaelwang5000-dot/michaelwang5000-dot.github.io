@@ -1,8 +1,5 @@
 /* ==========================================================
-   1. TOKENS
-
-   Motion and dimensions are centralized here.
-   JavaScript also reads these timing/speed settings.
+   1. DESIGN AND MOTION TOKENS
    ========================================================== */
 
 :root {
@@ -14,7 +11,7 @@
   --mustard: #e9a93b;
   --orange: #e4691f;
   --teal: #3fa9a0;
-  --radio-red: #a82720;
+  --radio-red: #e05245;
 
   --background: var(--black);
   --surface: var(--charcoal);
@@ -23,12 +20,13 @@
   --line: #63594b;
   --accent: var(--mustard);
   --focus: var(--teal);
-
   --button-background: var(--mustard);
   --button-text: var(--black);
 
-  --radio-background: var(--cream);
-  --radio-text: var(--black);
+  /* Radio now follows the site theme. */
+  --radio-background: var(--charcoal);
+  --radio-text: var(--cream);
+  --radio-muted: #b5aa94;
   --radio-line: #827461;
 
   --folder-background: var(--cream);
@@ -52,22 +50,38 @@
   --ease-out: cubic-bezier(.16, 1, .3, 1);
 
   --duration-tuner: 350ms;
-  --duration-spin: 650ms;
-  --duration-brake: 650ms;
+  --duration-startup: 1500ms;
+  --duration-spin: 850ms;
+  --duration-brake: 1100ms;
+  --duration-pause: 900ms;
+  --duration-signal-settle: 180ms;
   --duration-folder-in: 500ms;
   --duration-folder-out: 250ms;
   --duration-item: 500ms;
   --duration-stagger: 55ms;
-  --duration-wave: 900ms;
   --duration-hover: 180ms;
   --duration-reduced: 80ms;
 
   /*
-    Six turns per second.
-    Visual speed depends on display refresh rate and image symmetry.
+    Nominal four frames per revolution at 60 Hz:
+    15 revolutions per second × 360 degrees.
+    JavaScript uses elapsed time, not a fixed frame counter.
   */
-  --idle-spin-speed: 2160;
+  --idle-spin-speed: 5400;
+
+  /* Signal module settings, read by JavaScript. */
+  --signal-layer-count: 3;
+  --signal-sample-count: 97;
+  --signal-max-height: 240;
+
+  /* Angular image-trail settings, read by JavaScript. */
+  --trail-angle: 18;
+  --trail-opacity: 0.1;
 }
+
+/* ==========================================================
+   2. THEME OVERRIDES
+   ========================================================== */
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
@@ -81,6 +95,11 @@
     --focus: #176b64;
     --button-background: var(--black);
     --button-text: var(--cream);
+    --radio-background: #e1d4b8;
+    --radio-text: var(--black);
+    --radio-muted: #5d5143;
+    --radio-line: #827461;
+    --radio-red: #a82720;
   }
 }
 
@@ -95,10 +114,15 @@
   --focus: #176b64;
   --button-background: var(--black);
   --button-text: var(--cream);
+  --radio-background: #e1d4b8;
+  --radio-text: var(--black);
+  --radio-muted: #5d5143;
+  --radio-line: #827461;
+  --radio-red: #a82720;
 }
 
 /* ==========================================================
-   2. BASE
+   3. BASE
    ========================================================== */
 
 *,
@@ -226,6 +250,7 @@ h3 {
 .frequency-row,
 .station-button,
 .station-readout,
+.radio-footer-label,
 .folder-reference,
 .folder-tab,
 .meta,
@@ -252,7 +277,7 @@ h3 {
 }
 
 /* ==========================================================
-   3. HEADER AND LOGO SLOT
+   4. HEADER AND LOGO
    ========================================================== */
 
 .site-header {
@@ -314,7 +339,7 @@ h3 {
 }
 
 /* ==========================================================
-   4. INTRODUCTION AND YEAR COUNTER
+   5. HERO AND YEAR
    ========================================================== */
 
 .hero {
@@ -388,7 +413,7 @@ h3 {
 }
 
 /* ==========================================================
-   5. RECEIVER AND LARGE DISK
+   6. RECEIVER AND DISK
    ========================================================== */
 
 .receiver {
@@ -434,6 +459,7 @@ h3 {
   place-items: center;
   padding-block: 32px 20px;
   overflow: hidden;
+  isolation: isolate;
 }
 
 .disk-stage {
@@ -446,11 +472,36 @@ h3 {
   user-select: none;
 }
 
-.disk-rotor {
+.disk-stack {
+  position: relative;
   width: var(--disk-size);
   height: var(--disk-size);
-  transform: rotate(0deg);
+}
+
+.disk-rotor,
+.disk-trail {
+  position: absolute;
+  inset: 0;
+  transform-origin: center;
   will-change: transform;
+}
+
+.disk-rotor {
+  z-index: 2;
+}
+
+.disk-trail {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.disk-trail img,
+.disk-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .disk-surface {
@@ -465,14 +516,6 @@ h3 {
   background: transparent;
 }
 
-.disk-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  pointer-events: none;
-}
-
 .disk-caption {
   position: relative;
   z-index: 1;
@@ -484,25 +527,17 @@ h3 {
 }
 
 /* ==========================================================
-   6. SIGNAL DISPLAY
+   7. MODULAR SIGNAL LAYERS
 
-   Thin HTML bars suggest a radio signal.
-   No SVG, canvas, generated image, or glowing filter.
-   JavaScript assigns --wave-height and --wave-delay.
+   JavaScript owns signal timing and amplitude.
+   No perpetual CSS animation remains after the disk stops.
    ========================================================== */
 
 .signal-field {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
   pointer-events: none;
-  opacity: 0.15;
-  transition: opacity var(--duration-tuner) var(--ease-out);
-}
-
-.receiver.is-tuning .signal-field {
-  opacity: 0.5;
+  opacity: 0;
 }
 
 .signal-baseline {
@@ -512,45 +547,45 @@ h3 {
   right: 0;
   height: 1px;
   background: var(--teal);
+  opacity: 0.45;
 }
 
-.signal-bars {
+.signal-layers {
+  position: absolute;
+  inset: 0;
+}
+
+.signal-layer {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 5px;
-  width: 100%;
-  height: 230px;
+}
+
+.signal-layer:nth-child(1) {
+  color: var(--text);
+}
+
+.signal-layer:nth-child(2) {
+  color: var(--teal);
+}
+
+.signal-layer:nth-child(3) {
+  color: var(--orange);
 }
 
 .signal-bar {
   flex: 0 0 1px;
-  height: var(--wave-height, 80px);
-  background: var(--text);
-  transform: scaleY(0.15);
-  opacity: 0.5;
-}
-
-.receiver.is-tuning .signal-bar {
-  animation:
-    signal-pulse var(--duration-wave) var(--ease-in-out)
-    var(--wave-delay, 0ms) infinite alternate;
-}
-
-@keyframes signal-pulse {
-  from {
-    transform: scaleY(0.15);
-    opacity: 0.25;
-  }
-
-  to {
-    transform: scaleY(1);
-    opacity: 0.8;
-  }
+  height: calc(var(--signal-max-height) * 1px);
+  background: currentColor;
+  transform-origin: center;
+  transform: scaleY(0);
+  opacity: 0;
 }
 
 /* ==========================================================
-   7. RADIO TUNER
+   8. THEME-AWARE RADIO
    ========================================================== */
 
 .radio {
@@ -581,7 +616,7 @@ h3 {
 
 .radio-help {
   margin-bottom: 24px;
-  color: #5d5143;
+  color: var(--radio-muted);
   font-size: 0.72rem;
 }
 
@@ -662,11 +697,6 @@ h3 {
   background: transparent;
 }
 
-.tuning-range:focus-visible {
-  outline: 3px solid #176b64;
-  outline-offset: 6px;
-}
-
 .tuning-marker-track {
   position: absolute;
   top: 0;
@@ -683,13 +713,17 @@ h3 {
   width: 3px;
   height: 86px;
   background: var(--radio-red);
-  transform: translateX(0);
   will-change: transform;
 }
 
+/*
+  Automatic wrapping keeps every station readable and
+  maintains 44px targets even with twelve sections.
+*/
 .station-list {
   display: grid;
-  grid-template-columns: repeat(var(--station-count, 5), minmax(0, 1fr));
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 120px), 1fr));
   gap: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--radio-line);
@@ -714,16 +748,11 @@ h3 {
 
 .station-button[aria-current="location"] {
   border-color: var(--radio-red);
-  color: #8e1d18;
 }
 
 .station-button:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-
-.station-button:focus-visible {
-  outline-color: #176b64;
 }
 
 .radio-footer {
@@ -739,14 +768,14 @@ h3 {
   font-size: 0.8rem;
 }
 
-.radio .button-primary {
-  border-color: var(--black);
-  background: var(--black);
-  color: var(--cream);
+.radio-footer-label {
+  color: var(--radio-muted);
+  font-size: 0.65rem;
+  text-transform: uppercase;
 }
 
 /* ==========================================================
-   8. SIDE FOLDER AND DIMMED BACKDROP
+   9. SIDE FOLDER
    ========================================================== */
 
 .folder-dialog {
@@ -885,7 +914,7 @@ h3 {
 }
 
 /* ==========================================================
-   9. REUSABLE CONTENT COMPONENTS
+   10. REUSABLE CONTENT
    ========================================================== */
 
 .button-row,
@@ -1068,7 +1097,7 @@ h3 {
 }
 
 /* ==========================================================
-   10. FOOTER AND FALLBACK
+   11. FOOTER AND FALLBACK
    ========================================================== */
 
 .site-footer {
@@ -1108,14 +1137,10 @@ h3 {
 }
 
 /* ==========================================================
-   11. RESPONSIVE LAYOUT
+   12. RESPONSIVE
    ========================================================== */
 
 @media (max-width: 900px) {
-  .station-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .header-caption {
     display: none;
   }
@@ -1153,6 +1178,7 @@ h3 {
 @media (max-width: 480px) {
   :root {
     --disk-size: min(68vw, 280px);
+    --signal-max-height: 170;
   }
 
   .container {
@@ -1185,14 +1211,6 @@ h3 {
     padding: 18px 12px;
   }
 
-  .station-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .station-button {
-    font-size: 0.7rem;
-  }
-
   .folder-sheet {
     padding: 24px 18px;
   }
@@ -1216,14 +1234,17 @@ h3 {
 }
 
 /* ==========================================================
-   12. REDUCED MOTION
+   13. REDUCED MOTION
    ========================================================== */
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-tuner: var(--duration-reduced);
+    --duration-startup: 0ms;
     --duration-spin: 0ms;
     --duration-brake: 0ms;
+    --duration-pause: 0ms;
+    --duration-signal-settle: 0ms;
     --duration-folder-in: var(--duration-reduced);
     --duration-folder-out: var(--duration-reduced);
     --duration-item: var(--duration-reduced);
@@ -1237,18 +1258,18 @@ h3 {
   }
 
   .disk-rotor,
+  .disk-trail,
   .tuning-marker {
     will-change: auto;
   }
 
-  .receiver.is-tuning .signal-bar {
-    animation: none;
-    transform: scaleY(0.2);
+  .disk-trail,
+  .signal-field {
+    display: none;
   }
 
   .button,
-  .card-lift,
-  .signal-field {
+  .card-lift {
     transition: none;
   }
 
@@ -1262,7 +1283,7 @@ h3 {
 }
 
 /* ==========================================================
-   13. FORCED COLORS
+   14. FORCED COLORS
    ========================================================== */
 
 @media (forced-colors: active) {
