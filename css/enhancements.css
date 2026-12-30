@@ -1,0 +1,311 @@
+* ==========================================================
+   PORTFOLIO ENHANCEMENTS
+   Load AFTER styles.css and radio-vertical.css.
+   ========================================================== */
+
+:root {
+  --enhanced-radio-height: 540px;
+  --background-band-height: 260px;
+  --background-image-opacity: 0.38;
+}
+
+/* ==========================================================
+   1. LONGER VERTICAL RADIO
+   ========================================================== */
+
+.radio {
+  --vertical-scale-height:
+    max(var(--enhanced-radio-height), var(--station-space, 320px));
+
+  position: relative;
+  border-top: 3px solid var(--radio-red);
+}
+
+.radio-scale {
+  height:
+    max(var(--enhanced-radio-height), var(--station-space, 320px));
+}
+
+.station-list {
+  min-height:
+    max(var(--enhanced-radio-height), var(--station-space, 320px));
+}
+
+/* Fine instrument labels, not generated artwork. */
+
+.radio-header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--radio-line);
+}
+
+.radio-help {
+  margin-top: 14px;
+}
+
+.radio-band {
+  letter-spacing: 0.08em;
+}
+
+.scale-ticks {
+  width: 30px;
+}
+
+.scale-tick {
+  width: 8px;
+  opacity: 0.65;
+}
+
+.scale-tick.is-medium {
+  width: 15px;
+  opacity: 0.85;
+}
+
+.scale-tick.is-major {
+  width: 25px;
+  opacity: 1;
+}
+
+.frequency-row {
+  font-weight: 650;
+}
+
+/* More deliberate station typography. */
+
+.station-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+
+  border-bottom: 1px solid var(--radio-line);
+  text-decoration: none;
+}
+
+.station-button:last-child {
+  border-bottom-color: transparent;
+}
+
+.station-name {
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.station-frequency {
+  color: var(--radio-muted);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+}
+
+.station-button[aria-current="location"] {
+  border-color: var(--radio-red);
+}
+
+.station-button[aria-current="location"] .station-name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.radio-footer {
+  align-items: flex-start;
+}
+
+.radio-serial {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--radio-line);
+
+  color: var(--radio-muted);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+}
+
+/* ==========================================================
+   2. OPTIONAL HORIZONTAL BACKGROUND BAND
+
+   Restricted to disk-bay.
+   Theme background overlays the image to tint it.
+   No full-page background image.
+   ========================================================== */
+
+.background-band {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: var(--background-band-height);
+  transform: translateY(-50%);
+
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--background);
+}
+
+.background-band-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--background-position, center);
+  opacity: var(--background-image-opacity);
+}
+
+/*
+  A solid theme-color veil blends the photo into the site.
+  This uses opacity, not a gradient or backdrop filter.
+*/
+.background-band-tint {
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  opacity: var(--background-tint-opacity, 0.35);
+}
+
+.disk-bay {
+  z-index: 0;
+}
+
+/* Keep waves behind the disk but above the background band. */
+
+.signal-field {
+  z-index: 0;
+}
+
+.disk-stage,
+.disk-caption {
+  z-index: 1;
+}
+
+/* ==========================================================
+   3. RESIZABLE FOLDER
+   ========================================================== */
+
+.folder-dialog {
+  box-sizing: border-box;
+}
+
+/*
+  The visible grip occupies the sheet edge, not the folder tab.
+  A wider transparent hit area makes it easier to grab.
+*/
+.folder-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -10px;
+  z-index: 5;
+
+  width: 22px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.folder-resizer::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  width: 4px;
+  height: 64px;
+  transform: translateY(-50%);
+
+  border-left: 1px solid var(--folder-line);
+  border-right: 1px solid var(--folder-line);
+  background: var(--folder-background);
+}
+
+.folder-resizer:hover::before {
+  border-color: var(--folder-accent);
+}
+
+.folder-resizer:focus-visible {
+  outline: 3px solid var(--folder-focus);
+  outline-offset: -3px;
+}
+
+body.folder-resizing,
+body.folder-resizing * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}
+
+.folder-resize-note {
+  color: var(--folder-muted);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+}
+
+.folder-heading h2 {
+  text-wrap: balance;
+}
+
+/* ==========================================================
+   4. SMALL FINISHING TOUCHES
+   ========================================================== */
+
+#open-station {
+  min-width: 104px;
+}
+
+.receiver-header {
+  border-top: 2px solid var(--line);
+}
+
+.brand-logo-slot {
+  background: var(--surface);
+}
+
+.brand-logo-slot.has-logo {
+  background: transparent;
+}
+
+/* Remove the old footer link even before JavaScript runs. */
+
+.site-footer a[href="#home"] {
+  display: none;
+}
+
+.site-footer {
+  justify-content: flex-start;
+}
+
+/* ==========================================================
+   5. RESPONSIVE
+   ========================================================== */
+
+@media (max-width: 700px) {
+  :root {
+    --enhanced-radio-height: 440px;
+    --background-band-height: 200px;
+  }
+}
+
+@media (max-width: 480px) {
+  .radio {
+    padding: 18px 14px;
+  }
+
+  .folder-resizer {
+    left: -8px;
+    width: 18px;
+  }
+}
+
+@media (forced-colors: active) {
+  .folder-resizer::before {
+    border-color: CanvasText;
+  }
+
+  .background-band {
+    display: none;
+  }
+}
