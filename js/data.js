@@ -160,6 +160,14 @@ export const SITE = {
       medium: "",
       description: "",
     },
+    {
+      title: "Illustration Three",
+      image: "assets/illustrations/illustration-03.png",
+      alt: "Describe what this illustration depicts.",
+      year: "",
+      medium: "",
+      description: "",
+    },
   ],
 
   /*
