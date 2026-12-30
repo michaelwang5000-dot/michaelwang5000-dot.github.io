@@ -358,3 +358,50 @@ html.parallax-enabled .margin-instruments {
     animation: none;
   }
 }
+
+/* Keep the main artwork frame and its instruments stationary. */
+html.parallax-enabled .artwork-group {
+  translate: none !important;
+  will-change: auto;
+}
+
+/* Move only the picture inside its clipped frame. */
+html.parallax-enabled .artwork-group .background-image {
+  transform:
+    translate(
+      var(--parallax-art-x, 0px),
+      var(--parallax-art-y, 0px)
+    )
+    scale(1.08) !important;
+
+  transform-origin: center;
+  will-change: transform;
+}
+
+/* Restore parallax on the outer margin instruments. */
+html.parallax-enabled .margin-instruments {
+  translate:
+    var(--parallax-margin-x, 0px)
+    var(--parallax-margin-y, 0px) !important;
+
+  will-change: translate;
+}
+
+/* Keep the moving picture contained within its frame. */
+.artwork-viewport,
+.art-field {
+  overflow: hidden;
+}
+
+/* Disable decorative parallax for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  html.parallax-enabled .artwork-group .background-image {
+    transform: none !important;
+    will-change: auto;
+  }
+
+  html.parallax-enabled .margin-instruments {
+    translate: none !important;
+    will-change: auto;
+  }
+}
