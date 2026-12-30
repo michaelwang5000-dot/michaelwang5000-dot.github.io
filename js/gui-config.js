@@ -4,6 +4,7 @@
    Dimensions and animation durations stay in styles.css.
    ========================================================== */
 
+
 export const GUI = {
   background: {
     enabled: true,
