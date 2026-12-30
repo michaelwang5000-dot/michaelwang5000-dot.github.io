@@ -1,48 +1,18 @@
 import { SITE, assets } from "./data.js";
+import { GUI } from "./gui-config.js";
 
 /* ==========================================================
-   1. HELPERS AND PAGE ELEMENTS
+   1. HELPERS
    ========================================================== */
 
 const get = (id) => document.getElementById(id);
-const array = (value) => Array.isArray(value) ? value : [];
+const list = (value) => Array.isArray(value) ? value : [];
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const modulo = (value, divisor) => ((value % divisor) + divisor) % divisor;
-
-function shortestDelta(from, to) {
-  return modulo(to - from + 180, 360) - 180;
-}
 
 const reducedMotion = window.matchMedia(
   "(prefers-reduced-motion: reduce)"
 );
-
-const systemTheme = window.matchMedia(
-  "(prefers-color-scheme: dark)"
-);
-
-const UI = {
-  receiver: get("receiver"),
-  rotor: get("disk-rotor"),
-  surface: get("disk-surface"),
-  image: get("disk-image"),
-  logo: get("brand-logo"),
-  signal: get("signal-field"),
-  layers: get("signal-layers"),
-  range: get("tuning-range"),
-  marker: get("tuning-marker"),
-  stations: get("station-list"),
-  readout: get("station-readout"),
-  spin: get("spin-toggle"),
-  tune: get("open-station"),
-  dialog: get("folder-dialog"),
-  frame: document.querySelector(".folder-frame"),
-  sheet: get("folder-sheet"),
-  title: get("folder-title"),
-  body: get("folder-body"),
-  close: get("folder-close"),
-  closeBottom: get("folder-close-bottom"),
-};
 
 function createElement(tag, className = "", text = "") {
   const node = document.createElement(tag);
@@ -51,18 +21,31 @@ function createElement(tag, className = "", text = "") {
   return node;
 }
 
-function setText(id, text) {
+function setText(id, value) {
   const node = get(id);
+  if (node) node.textContent = String(value ?? "");
+}
 
-  if (node) {
-    node.textContent = String(text ?? "");
-  }
+function token(name) {
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim();
+}
+
+function numberToken(name, fallback = 0) {
+  const number = parseFloat(token(name));
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function duration(name) {
+  const value = token(name);
+  const number = parseFloat(value);
+  if (!Number.isFinite(number)) return 0;
+  return value.endsWith("ms") ? number : number * 1000;
 }
 
 function safeUrl(value) {
-  if (typeof value !== "string" || !value.trim()) {
-    return null;
-  }
+  if (typeof value !== "string" || !value.trim()) return null;
 
   try {
     const url = new URL(value, document.baseURI);
@@ -77,10 +60,7 @@ function safeUrl(value) {
 
 function createLink(link, className = "") {
   const url = safeUrl(link?.url);
-
-  if (!url) {
-    return null;
-  }
+  if (!url) return null;
 
   const anchor = createElement("a", className, link.label);
   anchor.href = url;
@@ -94,104 +74,65 @@ function createLink(link, className = "") {
 }
 
 function createTags(values) {
-  const list = createElement("ul", "tags");
-
-  array(values).forEach((value) => {
-    list.append(createElement("li", "", value));
+  const tags = createElement("ul", "tags");
+  list(values).forEach((value) => {
+    tags.append(createElement("li", "", value));
   });
-
-  return list;
+  return tags;
 }
 
-function token(name) {
-  return getComputedStyle(document.documentElement)
-    .getPropertyValue(name)
-    .trim();
-}
-
-function numberToken(name, fallback = 0) {
-  const value = parseFloat(token(name));
-  return Number.isFinite(value) ? value : fallback;
-}
-
-function duration(name) {
-  const value = token(name);
-  const number = parseFloat(value);
-
-  if (!Number.isFinite(number)) {
-    return 0;
-  }
-
-  return value.endsWith("ms") ? number : number * 1000;
-}
-
-function announce(message) {
-  setText("navigation-status", message);
-}
-
-function smoothstep(t) {
-  return t * t * (3 - 2 * t);
-}
-
-/* Integral of smoothstep from zero to t. */
-function integratedSmoothstep(t) {
-  return t ** 3 - 0.5 * t ** 4;
+function announce(text) {
+  setText("navigation-status", text);
 }
 
 /* ==========================================================
    2. SECTION REGISTRY
+   Existing custom sections retain their render() function.
    ========================================================== */
 
 const registry = new Map();
 
-export function registerSection(type, renderFn) {
-  if (typeof type !== "string" || typeof renderFn !== "function") {
-    throw new TypeError(
-      "registerSection requires a name and a renderer function."
-    );
+export function registerSection(type, renderer) {
+  if (typeof type !== "string" || typeof renderer !== "function") {
+    throw new TypeError("Provide a section type and renderer function.");
   }
 
-  registry.set(type, renderFn);
+  registry.set(type, renderer);
 }
 
 registerSection("prose", (section) => {
   const card = createElement("div", "card prose");
-
-  array(section.paragraphs).forEach((text) => {
+  list(section.paragraphs).forEach((text) => {
     card.append(createElement("p", "", text));
   });
-
   return card;
 });
 
 registerSection("entries", (section) => {
   const stack = createElement("div", "stack");
 
-  array(section.entries).forEach((entry) => {
-    const card = createElement("article", "card card-lift");
-
+  list(section.entries).forEach((entry) => {
+    const card = createElement("article", "card");
     card.append(createElement("h3", "", entry.title));
 
     const details = [entry.organization, entry.dates]
       .filter(Boolean)
       .join(" · ");
 
-    if (details) {
-      card.append(createElement("p", "meta", details));
-    }
+    if (details) card.append(createElement("p", "meta", details));
 
     if (entry.description) {
       card.append(createElement("p", "", entry.description));
     }
 
-    if (array(entry.points).length) {
-      const list = createElement("ul", "experience-points");
+    if (list(entry.points).length) {
+      const points = createElement("ul", "experience-points");
 
-      entry.points.forEach((text) => {
-        list.append(createElement("li", "", text));
+      entry.points.forEach((point) => {
+        points.append(createElement("li", "", point));
       });
 
-      card.append(list);
+      card.append(points);
     }
 
     stack.append(card);
@@ -203,24 +144,21 @@ registerSection("entries", (section) => {
 registerSection("projects", (section) => {
   const grid = createElement("div", "grid");
 
-  array(section.projects).forEach((project) => {
-    const card = createElement(
-      "article",
-      "card card-lift project-card"
-    );
+  list(section.projects).forEach((project) => {
+    const card = createElement("article", "card project-card");
 
     card.append(
       createElement("h3", "", project.title),
       createElement("p", "", project.description)
     );
 
-    if (array(project.tags).length) {
+    if (list(project.tags).length) {
       card.append(createTags(project.tags));
     }
 
     const links = createElement("div", "project-links");
 
-    array(project.links).forEach((link) => {
+    list(project.links).forEach((link) => {
       const anchor = createLink(link);
 
       if (anchor) {
@@ -228,15 +166,11 @@ registerSection("projects", (section) => {
           "aria-label",
           `${link.label}: ${project.title}`
         );
-
         links.append(anchor);
       }
     });
 
-    if (links.childElementCount) {
-      card.append(links);
-    }
-
+    if (links.childElementCount) card.append(links);
     grid.append(card);
   });
 
@@ -244,9 +178,9 @@ registerSection("projects", (section) => {
 });
 
 registerSection("keyvalue", (section) => {
-  const list = createElement("dl", "keyvalue-list");
+  const definitionList = createElement("dl", "keyvalue-list");
 
-  array(section.items).forEach((item) => {
+  list(section.items).forEach((item) => {
     const row = createElement("div", "keyvalue-row");
     const term = createElement("dt", "", item.key);
     const definition = createElement("dd");
@@ -258,32 +192,28 @@ registerSection("keyvalue", (section) => {
     }
 
     row.append(term, definition);
-    list.append(row);
+    definitionList.append(row);
   });
 
-  return list;
+  return definitionList;
 });
 
 registerSection("links", (section) => {
   const card = createElement("div", "card");
 
   if (section.message) {
-    card.append(
-      createElement("p", "contact-message", section.message)
-    );
+    card.append(createElement("p", "contact-message", section.message));
   }
 
   const links = createElement("div", "button-row");
 
-  array(section.links).forEach((link) => {
+  list(section.links).forEach((link) => {
     const anchor = createLink(
       link,
       link.primary ? "button button-primary" : "button"
     );
 
-    if (anchor) {
-      links.append(anchor);
-    }
+    if (anchor) links.append(anchor);
   });
 
   card.append(links);
@@ -294,94 +224,156 @@ registerSection("custom", (section) => {
   const wrapper = createElement("div", "custom-content");
 
   if (typeof section.render !== "function") {
-    wrapper.append(
-      createElement("p", "", "Add a custom render function.")
-    );
-
-    return wrapper;
+    throw new Error(`"${section.title}" has no custom render function.`);
   }
 
-  const content = section.render({
+  /*
+    Calling as section.render() preserves this.artworks
+    in the existing Illustrating gallery.
+  */
+  const result = section.render({
     createElement,
     createLink,
     createTags,
   });
 
-  if (!(content instanceof Node)) {
+  if (!(result instanceof Node)) {
     throw new TypeError("Custom renderers must return a DOM Node.");
   }
 
-  wrapper.append(content);
+  wrapper.append(result);
   return wrapper;
 });
 
-/* Register additional section types above initialize(). */
+/* Add additional registerSection() calls above initialize(). */
 
 /* ==========================================================
-   3. STATE AND VALIDATION
+   3. ELEMENTS AND SINGLE CONTROLLER STATE
    ========================================================== */
+
+const UI = {
+  receiver: get("receiver"),
+  radio: get("radio"),
+  range: get("tuning-range"),
+  marker: get("tuning-marker"),
+  stations: get("station-list"),
+  bracket: get("station-bracket"),
+  select: get("open-station"),
+  rotor: get("disk-rotor"),
+  surface: get("disk-surface"),
+  diskImage: get("disk-image"),
+  logo: get("brand-logo"),
+  art: get("art-field"),
+  artImage: get("background-image"),
+  signal: get("signal-field"),
+  layers: get("signal-layers"),
+  dialog: get("folder-dialog"),
+  frame: get("folder-frame"),
+  sheet: get("folder-sheet"),
+  title: get("folder-title"),
+  body: get("folder-body"),
+  close: get("folder-close"),
+  closeBottom: get("folder-close-bottom"),
+  resizer: get("folder-resizer"),
+  error: get("error-dialog"),
+};
 
 let sections = [];
 let stationButtons = [];
+let signalLayers = [];
+let resizeDrag = null;
+let preferredFolderWidth = null;
+let lastYear = null;
+let retryAction = null;
 
 const state = {
-  // Fractional position: the red bar does not snap.
+  phase: "idle",
+  version: 0,
+  target: null,
   position: 0,
-
-  // Nearest highlighted section.
   preview: 0,
-
-  // Last opened section.
-  active: null,
-
-  pendingIndex: null,
-  tuneVersion: 0,
-  folderVersion: 0,
-  folderAnimation: null,
-  itemAnimations: new Set(),
-  markerAnimation: null,
+  angle: 0,
+  velocity: 0,
+  intensity: 0,
+  frame: 0,
+  animations: new Set(),
   returnFocus: null,
-  year: null,
+  lastCalibration: 0,
 };
+
+function normalizeIndex(value) {
+  return clamp(Math.round(Number(value) || 0), 0, sections.length - 1);
+}
+
+function cancelAll(nextPhase = "idle") {
+  state.version += 1;
+
+  if (state.frame) cancelAnimationFrame(state.frame);
+  state.frame = 0;
+
+  state.animations.forEach((animation) => animation.cancel());
+  state.animations.clear();
+
+  state.phase = nextPhase;
+  return state.version;
+}
+
+function animate(node, frames, options = {}) {
+  if (!node || typeof node.animate !== "function") return null;
+
+  const animation = node.animate(frames, {
+    easing: token("--ease-out"),
+    fill: "both",
+    ...options,
+  });
+
+  state.animations.add(animation);
+
+  animation.finished.then(() => {
+    state.animations.delete(animation);
+    animation.cancel();
+  }).catch(() => {
+    state.animations.delete(animation);
+  });
+
+  return animation;
+}
+
+function accentFor(index) {
+  const colors = list(GUI.accents);
+  return colors[index % Math.max(1, colors.length)] || "#E9A93B";
+}
+
+function applyAccent(index) {
+  const accent = accentFor(index);
+  document.documentElement.style.setProperty("--accent", accent);
+  document.documentElement.style.setProperty("--red", accent);
+}
+
+/* ==========================================================
+   4. VALIDATION AND PROFILE
+   ========================================================== */
 
 function validate() {
   const required = [
-    "receiver",
-    "rotor",
-    "surface",
-    "signal",
-    "layers",
-    "range",
-    "marker",
-    "stations",
-    "readout",
-    "spin",
-    "tune",
-    "dialog",
-    "frame",
-    "sheet",
-    "title",
-    "body",
-    "close",
-    "closeBottom",
+    "receiver", "radio", "range", "marker", "stations", "bracket",
+    "select", "rotor", "surface", "signal", "layers", "dialog",
+    "frame", "sheet", "title", "body", "close", "closeBottom",
+    "resizer", "error",
   ];
 
   required.forEach((key) => {
-    if (!UI[key]) {
-      throw new Error(`Missing page element: ${key}.`);
-    }
+    if (!UI[key]) throw new Error(`Missing interface element: ${key}.`);
   });
 
   if (typeof UI.dialog.showModal !== "function") {
-    throw new Error("Use a browser with native dialog support.");
+    throw new Error("This interface requires a current browser with dialog support.");
   }
 
-  sections = array(SITE.sections).filter(
-    (section) => section.enabled === true
-  );
+  sections = list(SITE.sections).filter((section) => section.enabled === true);
 
   if (sections.length < 3 || sections.length > 12) {
-    throw new Error("Enable between 3 and 12 sections.");
+    throw new Error("Enable between 3 and 12 portfolio sections.");
   }
 
   const ids = new Set();
@@ -395,44 +387,23 @@ function validate() {
       throw new Error(`Invalid or duplicate section id: ${section.id}.`);
     }
 
-    if (
-      !section.nav ||
-      !section.title ||
-      !registry.has(section.type)
-    ) {
-      throw new Error(`Check the labels and type for "${section.id}".`);
+    if (!section.nav || !section.title || !registry.has(section.type)) {
+      throw new Error(`Check the labels and renderer for "${section.id}".`);
     }
 
     ids.add(section.id);
   });
 }
 
-function normalizeIndex(value) {
-  return clamp(
-    Math.round(Number(value) || 0),
-    0,
-    sections.length - 1
-  );
-}
-
-/* ==========================================================
-   4. PROFILE AND LIVE YEAR
-   ========================================================== */
-
 function updateYear() {
   const year = new Date().getFullYear();
-
-  if (state.year === year) {
-    return;
-  }
-
-  state.year = year;
+  if (year === lastYear) return;
+  lastYear = year;
 
   const counter = get("year-counter");
 
   if (counter) {
     counter.setAttribute("aria-label", `Current year: ${year}`);
-
     counter.replaceChildren(
       ...String(year).split("").map((digit) => {
         const cell = createElement("span", "year-digit", digit);
@@ -445,1261 +416,886 @@ function updateYear() {
   setText("copyright", `© ${year} ${SITE.name}`);
 }
 
-function renderProfile() {
+function populateProfile() {
   setText("brand-name", SITE.name);
   setText("hero-name", SITE.name);
   setText("hero-eyebrow", SITE.hero?.eyebrow);
   setText("hero-role", SITE.hero?.role);
   setText("hero-summary", SITE.hero?.summary);
 
-  setText(
-    "receiver-title",
-    SITE.receiver?.title || "Portfolio receiver"
-  );
-
-  // Updated instructions for the new browse-then-commit interaction.
-  setText(
-    "radio-help",
-    "Drag the red bar to browse sections, then press Tune in."
-  );
-
-  setText(
-    "folder-close-bottom",
-    SITE.folder?.returnButton || "Return to tuner"
-  );
-
-  const band = document.querySelector(".radio-band");
-
-  if (band) {
-    band.textContent = SITE.receiver?.band || "FM / INDEX";
-  }
-
-  const action = document.querySelector(".folder-tab-action");
-
-  if (action) {
-    action.textContent = SITE.folder?.closeAction || "Tuck away";
-  }
-
-  const footer = document.querySelector(
-    ".folder-footer .instrument-label"
-  );
-
-  if (footer) {
-    footer.textContent =
-      SITE.folder?.footerLabel || "Portfolio / Section file";
-  }
-
   document.title = SITE.meta?.title || `${SITE.name} | Portfolio`;
 
-  const description = document.querySelector(
-    'meta[name="description"]'
-  );
-
+  const description = document.querySelector('meta[name="description"]');
   if (description && SITE.meta?.description) {
     description.content = SITE.meta.description;
   }
 
   const explore = get("explore-link");
-
   if (explore) {
-    const section = sections.find(
-      (item) => item.id === SITE.hero?.exploreSection
+    const target = sections.find(
+      (section) => section.id === SITE.hero?.exploreSection
     );
-
-    explore.href = `#${section?.id || sections[0].id}`;
+    explore.href = `#${target?.id || sections[0].id}`;
   }
 
   const resume = get("resume-link");
-  const resumeUrl = safeUrl(SITE.hero?.resumeUrl);
+  const url = safeUrl(SITE.hero?.resumeUrl);
 
   if (resume) {
-    resume.hidden = !resumeUrl;
-
-    if (resumeUrl) {
-      resume.href = resumeUrl;
-    }
-  }
-
-  const back = document.querySelector(".site-footer a");
-
-  if (back && SITE.footer?.backToTop) {
-    back.textContent = SITE.footer.backToTop;
+    resume.hidden = !url;
+    if (url) resume.href = url;
   }
 
   updateYear();
 }
 
 /* ==========================================================
-   5. ASSETS AND THEME
-   One disk image only. No motion trails.
+   5. ASSETS AND REAL ERROR RECOVERY
    ========================================================== */
 
-let diskImageRequest = 0;
-
-function loadDisk(path) {
-  if (!UI.image) {
-    return;
-  }
-
-  const request = ++diskImageRequest;
-
-  UI.surface.classList.remove("has-image");
-  UI.image.hidden = true;
-  UI.image.removeAttribute("src");
+function loadAsset(image, path, onSuccess, label) {
+  if (!image || !path) return;
 
   const url = safeUrl(path);
 
   if (!url || !/^https?:/.test(url)) {
+    showError(
+      new Error(`Invalid image path for ${label}.`),
+      () => loadAsset(image, path, onSuccess, label)
+    );
     return;
   }
 
   const preload = new Image();
 
   preload.onload = () => {
-    if (request !== diskImageRequest) {
-      return;
-    }
-
-    UI.image.src = url;
-    UI.image.hidden = false;
-    UI.surface.classList.add("has-image");
+    image.src = url;
+    image.hidden = false;
+    onSuccess?.();
   };
 
   preload.onerror = () => {
-    if (request === diskImageRequest) {
-      UI.image.hidden = true;
-      UI.surface.classList.remove("has-image");
-    }
+    showError(
+      new Error(`Could not load ${label}: ${path}`),
+      () => loadAsset(image, path, onSuccess, label)
+    );
   };
 
   preload.src = url;
 }
 
-function loadLogo() {
-  if (!UI.logo) {
-    return;
+function loadAssets() {
+  loadAsset(
+    UI.diskImage,
+    assets.diskDark || assets.diskLight,
+    () => UI.surface.classList.add("has-image"),
+    "the floppy disk image"
+  );
+
+  loadAsset(UI.logo, assets.logo, null, "the seal logo");
+
+  const background = GUI.background || {};
+
+  if (background.enabled && background.image && UI.art && UI.artImage) {
+    UI.art.style.setProperty(
+      "--art-opacity",
+      String(clamp(Number(background.imageOpacity) || 0, 0, 1))
+    );
+
+    UI.art.style.setProperty(
+      "--art-tint",
+      String(clamp(Number(background.tintOpacity) || 0, 0, 1))
+    );
+
+    UI.art.style.setProperty(
+      "--art-position",
+      background.position || "center"
+    );
+
+    UI.artImage.style.objectFit = background.fit === "contain"
+      ? "contain"
+      : "cover";
+
+    loadAsset(
+      UI.artImage,
+      background.image,
+      () => { UI.art.hidden = false; },
+      "the background artwork"
+    );
   }
-
-  const slot = UI.logo.closest(".brand-logo-slot");
-  const url = safeUrl(assets.logo);
-
-  if (!slot || !url || !/^https?:/.test(url)) {
-    return;
-  }
-
-  UI.logo.onload = () => {
-    UI.logo.hidden = false;
-    slot.classList.add("has-logo");
-  };
-
-  UI.logo.onerror = () => {
-    UI.logo.hidden = true;
-    slot.classList.remove("has-logo");
-  };
-
-  UI.logo.src = url;
 }
 
-function setupTheme() {
-  const button = get("theme-toggle");
-  let override = null;
+function showError(error, retry = null) {
+  console.error(error);
+  cancelAll("error");
+  endResize();
 
-  try {
-    const saved = localStorage.getItem("portfolio-theme");
+  state.velocity = 0;
+  state.intensity = 0;
+  paintMotion(performance.now());
 
-    if (saved === "light" || saved === "dark") {
-      override = saved;
-    }
-  } catch {
-    // Saving the preference is optional.
+  retryAction = retry;
+  setText("error-message", error.message || String(error));
+
+  const retryButton = get("error-retry");
+  if (retryButton) retryButton.disabled = typeof retry !== "function";
+
+  if (UI.error && !UI.error.open) UI.error.showModal();
+}
+
+function dismissError() {
+  if (UI.error?.open) UI.error.close();
+
+  if (UI.dialog?.open) {
+    state.phase = "open";
+  } else if (sections.length) {
+    startIdle();
   }
+}
 
-  function apply() {
-    const theme = override ||
-      (systemTheme.matches ? "dark" : "light");
+function setupErrors() {
+  get("error-retry")?.addEventListener("click", () => {
+    const action = retryAction;
+    dismissError();
+    action?.();
+  });
 
-    if (override) {
-      document.documentElement.dataset.theme = override;
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
+  get("error-return")?.addEventListener("click", dismissError);
 
-    button?.setAttribute(
-      "aria-pressed",
-      String(theme === "dark")
-    );
+  UI.error.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    dismissError();
+  });
 
-    loadDisk(
-      theme === "dark"
-        ? assets.diskDark || assets.diskLight
-        : assets.diskLight || assets.diskDark
-    );
-  }
+  /*
+    Catch actual gallery image failures.
+    Initial GUI assets use their own preload error handler.
+  */
+  UI.body.addEventListener("error", (event) => {
+    const image = event.target;
 
-  apply();
-  loadLogo();
+    if (!(image instanceof HTMLImageElement)) return;
 
-  if (button) {
-    button.hidden = false;
+    const source = image.currentSrc || image.src;
 
-    button.addEventListener("click", () => {
-      const current = override ||
-        (systemTheme.matches ? "dark" : "light");
-
-      override = current === "dark" ? "light" : "dark";
-
-      try {
-        localStorage.setItem("portfolio-theme", override);
-      } catch {
-        // Theme switching still works.
+    showError(
+      new Error(`An illustration could not load: ${source}`),
+      () => {
+        if (state.target !== null) {
+          commitSection(state.target, {
+            force: true,
+            instant: true,
+            syncHash: false,
+          });
+        }
       }
+    );
+  }, true);
+}
 
-      apply();
-    });
-  }
+/* ==========================================================
+   6. SIGNAL MODULE AND IDLE ROTATION
+   ========================================================== */
 
-  systemTheme.addEventListener("change", () => {
-    if (!override) {
-      apply();
+function buildSignal() {
+  const layers = clamp(
+    Math.round(numberToken("--signal-layer-count", 3)), 1, 4
+  );
+  const samples = clamp(
+    Math.round(numberToken("--signal-sample-count", 65)), 24, 100
+  );
+
+  signalLayers = [];
+  UI.layers.replaceChildren();
+
+  for (let layerIndex = 0; layerIndex < layers; layerIndex += 1) {
+    const layer = createElement("div", "signal-layer");
+    const bars = [];
+
+    for (let i = 0; i < samples; i += 1) {
+      const bar = createElement("span", "signal-bar");
+      bars.push(bar);
+      layer.append(bar);
     }
+
+    signalLayers.push(bars);
+    UI.layers.append(layer);
+  }
+}
+
+function paintMotion(time) {
+  UI.rotor.style.transform = `rotate(${state.angle}deg)`;
+  UI.signal.style.opacity = String(state.intensity * 0.5);
+
+  if (state.intensity < 0.001) return;
+
+  const t = time / 1000;
+
+  signalLayers.forEach((bars, layer) => {
+    bars.forEach((bar, i) => {
+      const x = i / Math.max(1, bars.length - 1);
+      const phase = layer * 1.9;
+
+      const carrier =
+        Math.sin(x * 117 + t * 7.3 + phase) * 0.4 +
+        Math.sin(x * 243 - t * 11.1) * 0.3 +
+        Math.sin(x * 61 + t * 4.7 + phase) * 0.2;
+
+      const envelope =
+        0.2 + 0.8 * Math.abs(Math.sin(x * 13.7 - t * 1.3 + phase));
+
+      const height = clamp(Math.abs(carrier) * envelope, 0.02, 1);
+      const strength = state.intensity / (1 + layer * 0.6);
+
+      bar.style.transform = `scaleY(${height * strength})`;
+      bar.style.opacity = String(strength * 0.65);
+    });
   });
 }
 
-/* ==========================================================
-   6. SIGNAL MODULE
-   Chaotic overlapping layers, synchronized with disk speed.
-   ========================================================== */
+function startIdle() {
+  if (UI.dialog.open || UI.error.open || document.hidden) return;
 
-const Signal = {
-  layers: [],
+  const version = cancelAll("idle");
+  state.target = null;
 
-  build() {
-    const layerCount = clamp(
-      Math.round(numberToken("--signal-layer-count", 3)),
-      1,
-      5
-    );
-
-    const sampleCount = clamp(
-      Math.round(numberToken("--signal-sample-count", 97)),
-      24,
-      140
-    );
-
-    UI.layers.replaceChildren();
-    this.layers = [];
-
-    for (let layerIndex = 0; layerIndex < layerCount; layerIndex += 1) {
-      const layer = createElement("div", "signal-layer");
-      const bars = [];
-
-      for (let sample = 0; sample < sampleCount; sample += 1) {
-        const bar = createElement("span", "signal-bar");
-        bars.push(bar);
-        layer.append(bar);
-      }
-
-      this.layers.push(bars);
-      UI.layers.append(layer);
-    }
-  },
-
-  render(time, intensity) {
-    UI.signal.style.opacity = String(intensity * 0.72);
-
-    if (intensity <= 0) {
-      return;
-    }
-
-    const t = time / 1000;
-
-    this.layers.forEach((bars, layer) => {
-      const phase = layer * 2.13;
-      const strength = 1 / (1 + layer * 0.55);
-
-      bars.forEach((bar, index) => {
-        const x = index / Math.max(1, bars.length - 1);
-
-        const carrier =
-          Math.sin(x * 117 + t * (7.3 + layer)) * 0.38 +
-          Math.sin(x * 243 - t * (11.1 + layer * 0.7)) * 0.26 +
-          Math.sin(x * 61 + t * 4.7 + phase) * 0.22 +
-          Math.sin(x * 389 - t * 6.1 + phase) * 0.14;
-
-        const envelope =
-          0.18 +
-          0.82 * Math.abs(
-            Math.sin(x * 13.7 - t * 1.3 + phase) *
-            Math.cos(x * 6.1 + t * 0.83)
-          );
-
-        const amplitude = clamp(
-          Math.abs(carrier) * envelope * 1.65,
-          0.025,
-          1
-        );
-
-        bar.style.transform =
-          `scaleY(${amplitude * intensity * strength})`;
-
-        bar.style.opacity = String(
-          intensity * strength * (0.25 + amplitude * 0.65)
-        );
-      });
-    });
-  },
-
-  clear() {
-    UI.signal.style.opacity = "0";
-
-    this.layers.forEach((bars) => {
-      bars.forEach((bar) => {
-        bar.style.transform = "scaleY(0)";
-        bar.style.opacity = "0";
-      });
-    });
-  },
-};
-
-/* ==========================================================
-   7. EASING HELPER
-   Reads the CSS cubic-bezier token.
-   ========================================================== */
-
-function bezierEasing(name) {
-  const values = token(name).match(/-?\d*\.?\d+/g)?.map(Number);
-
-  if (!values || values.length !== 4) {
-    return (t) => t;
+  if (reducedMotion.matches) {
+    state.velocity = 0;
+    state.intensity = 0;
+    paintMotion(performance.now());
+    setText("receiver-status", "Standby");
+    return;
   }
 
-  const [x1, y1, x2, y2] = values;
-
-  function coordinate(t, a, b) {
-    return (
-      3 * (1 - t) ** 2 * t * a +
-      3 * (1 - t) * t * t * b +
-      t ** 3
-    );
-  }
-
-  return (progress) => {
-    if (progress <= 0) {
-      return 0;
-    }
-
-    if (progress >= 1) {
-      return 1;
-    }
-
-    let low = 0;
-    let high = 1;
-
-    for (let i = 0; i < 18; i += 1) {
-      const middle = (low + high) / 2;
-
-      if (coordinate(middle, x1, x2) < progress) {
-        low = middle;
-      } else {
-        high = middle;
-      }
-    }
-
-    return coordinate((low + high) / 2, y1, y2);
-  };
-}
-
-/* ==========================================================
-   8. SHARED MOTION ENGINE
-
-   Startup:
-     Smoothstep acceleration with continuous velocity.
-
-   Braking:
-     Velocity = startingVelocity × (1 - smoothstep(t)).
-     Deceleration begins and ends gently.
-     The integrated curve lands on the exact section angle.
-
-   Completion:
-     Runs only after rotation and signal settling finish.
-   ========================================================== */
-
-const Motion = {
-  angle: 0,
-  velocity: 0,
-  intensity: 0,
-  frame: 0,
-  task: null,
-  mode: "paused",
-  completion: null,
-
-  maxSpeed() {
-    return Math.max(
-      0,
-      numberToken("--idle-spin-speed", 2700)
-    ) / 1000;
-  },
-
-  paint(time) {
-    UI.rotor.style.transform = `rotate(${this.angle}deg)`;
-    Signal.render(time, this.intensity);
-  },
-
-  interrupt() {
-    if (this.frame) {
-      cancelAnimationFrame(this.frame);
-    }
-
-    this.frame = 0;
-    this.task = null;
-    this.completion = null;
-  },
-
-  stopImmediately() {
-    this.interrupt();
-    this.velocity = 0;
-    this.intensity = 0;
-    this.mode = "paused";
-
-    this.paint(performance.now());
-    Signal.clear();
-    updateSpinControl();
-  },
-
-  run(task, mode, completion = null) {
-    this.interrupt();
-
-    this.task = task;
-    this.mode = mode;
-    this.completion = completion;
-
-    const started = performance.now();
-    let previousTime = started;
-    let settleStart = null;
-    let settleIntensity = 0;
-
-    updateSpinControl();
-
-    const tick = (now) => {
-      const elapsed = now - started;
-      const dt = Math.min(64, Math.max(0, now - previousTime));
-      previousTime = now;
-
-      if (this.task) {
-        const result = this.task(elapsed);
-
-        this.angle = result.angle;
-        this.velocity = result.velocity;
-
-        const targetIntensity = Math.sqrt(
-          clamp(
-            Math.abs(this.velocity) /
-              Math.max(0.001, this.maxSpeed()),
-            0,
-            1
-          )
-        );
-
-        this.intensity +=
-          (targetIntensity - this.intensity) *
-          (1 - Math.exp(-dt / 90));
-
-        if (result.done) {
-          this.task = null;
-          this.velocity = 0;
-          settleStart = now;
-          settleIntensity = this.intensity;
-        }
-      }
-
-      if (!this.task) {
-        const settleDuration = duration("--duration-signal-settle");
-
-        const progress = settleDuration > 0
-          ? clamp((now - settleStart) / settleDuration, 0, 1)
-          : 1;
-
-        this.intensity =
-          settleIntensity * (1 - smoothstep(progress));
-
-        if (progress >= 1) {
-          this.intensity = 0;
-          this.mode = "paused";
-          this.frame = 0;
-
-          this.paint(now);
-          Signal.clear();
-          updateSpinControl();
-
-          const callback = this.completion;
-          this.completion = null;
-          callback?.();
-          return;
-        }
-      }
-
-      this.paint(now);
-      this.frame = requestAnimationFrame(tick);
-    };
-
-    this.frame = requestAnimationFrame(tick);
-  },
-
-  start() {
-    if (reducedMotion.matches || document.hidden) {
-      this.stopImmediately();
-      return;
-    }
-
-    const startAngle = this.angle;
-    const startSpeed = this.velocity;
-    const targetSpeed = this.maxSpeed();
-    const rampDuration = Math.max(1, duration("--duration-startup"));
-    const difference = targetSpeed - startSpeed;
-
-    this.run((elapsed) => {
-      const t = clamp(elapsed / rampDuration, 0, 1);
-
-      const rampTravel =
-        startSpeed * Math.min(elapsed, rampDuration) +
-        difference * rampDuration * integratedSmoothstep(t);
-
-      const extraTravel =
-        targetSpeed * Math.max(0, elapsed - rampDuration);
-
-      return {
-        angle: startAngle + rampTravel + extraTravel,
-        velocity: startSpeed + difference * smoothstep(t),
-        done: false,
-      };
-    }, "spinning");
-
-    setText("receiver-status", "Standby / Spinning");
-  },
-
-  pause() {
-    const startAngle = this.angle;
-    const startSpeed = this.velocity;
-    const total = Math.max(1, duration("--duration-pause"));
-
-    if (reducedMotion.matches || Math.abs(startSpeed) < 0.001) {
-      this.stopImmediately();
-      setText("receiver-status", "Paused");
-      return;
-    }
-
-    this.run((elapsed) => {
-      const t = clamp(elapsed / total, 0, 1);
-
-      return {
-        angle:
-          startAngle +
-          startSpeed * total * (t - integratedSmoothstep(t)),
-        velocity: startSpeed * (1 - smoothstep(t)),
-        done: t >= 1,
-      };
-    }, "pausing", () => {
-      setText("receiver-status", "Paused");
-    });
-  },
-
-  land(index, completion, immediate = false) {
-    const startAngle = this.angle;
-    const startSpeed = this.velocity;
-    const canonical = -index * 360 / sections.length;
-
-    if (immediate || reducedMotion.matches) {
-      this.stopImmediately();
-
-      this.angle += shortestDelta(this.angle, canonical);
-      this.paint(performance.now());
-
-      completion();
-      return;
-    }
-
-    if (Math.abs(startSpeed) > 0.03) {
-      const direction = Math.sign(startSpeed);
-      const speed = Math.abs(startSpeed);
-
-      let distance = direction > 0
-        ? modulo(canonical - startAngle, 360)
-        : modulo(startAngle - canonical, 360);
-
-      /*
-        The integrated braking curve travels speed × duration / 2.
-
-        Add complete turns to reach the selected angle without
-        reversing or changing speed abruptly.
-      */
-      const minimumDistance =
-        speed * duration("--duration-brake") / 2;
-
-      if (distance < minimumDistance) {
-        distance += Math.ceil(
-          (minimumDistance - distance) / 360
-        ) * 360;
-      }
-
-      distance = Math.max(distance, 1);
-      const total = 2 * distance / speed;
-      const target = startAngle + direction * distance;
-
-      this.run((elapsed) => {
-        const t = clamp(elapsed / total, 0, 1);
-
-        return {
-          angle: t >= 1
-            ? target
-            : startAngle +
-              startSpeed * total *
-              (t - integratedSmoothstep(t)),
-
-          velocity: startSpeed * (1 - smoothstep(t)),
-          done: t >= 1,
-        };
-      }, "braking", completion);
-
-      return;
-    }
-
-    /*
-      If the disk is already nearly stationary, use a
-      shortest-path ease-in-out section movement.
-    */
-    const delta = shortestDelta(startAngle, canonical);
-    const total = Math.max(1, duration("--duration-spin"));
-    const ease = bezierEasing("--ease-in-out");
-
-    this.run((elapsed) => {
-      const t = clamp(elapsed / total, 0, 1);
-      const low = Math.max(0, t - 0.001);
-      const high = Math.min(1, t + 0.001);
-
-      const velocity = t > 0 && t < 1
-        ? delta * (ease(high) - ease(low)) /
-          (total * (high - low))
-        : 0;
-
-      return {
-        angle: startAngle + delta * ease(t),
-        velocity,
-        done: t >= 1,
-      };
-    }, "landing", completion);
-  },
-};
-
-function updateSpinControl() {
-  UI.spin.hidden = reducedMotion.matches;
-
-  UI.spin.textContent = Motion.mode === "spinning"
-    ? "Pause disk"
-    : "Spin disk";
-}
-
-/* ==========================================================
-   9. FREE-MOVING RADIO TUNER
-
-   state.position: exact fractional marker position.
-   state.preview: nearest highlighted section.
-
-   Dragging does not round the marker position.
-   Tune in does not move the marker to a station center.
-   ========================================================== */
-
-function buildRadio() {
-  const tickContainer = get("scale-ticks");
-
-  if (tickContainer) {
-    const count = Math.max(60, (sections.length - 1) * 12);
-    const ticks = [];
-
-    for (let i = 0; i <= count; i += 1) {
-      ticks.push(
-        createElement(
-          "span",
-          i % 6 === 0 ? "scale-tick is-major" : "scale-tick"
-        )
+  const started = performance.now();
+  let previous = started;
+
+  const initialVelocity = state.velocity;
+  const maximum = numberToken("--idle-spin-speed", 1800) / 1000;
+  const ramp = Math.max(1, duration("--duration-startup"));
+
+  setText("receiver-status", "Standby / Spinning");
+
+  function frame(now) {
+    if (version !== state.version) return;
+
+    const dt = Math.min(50, Math.max(0, now - previous));
+    previous = now;
+
+    const t = clamp((now - started) / ramp, 0, 1);
+    const easing = t * t * (3 - 2 * t);
+
+    state.velocity = initialVelocity + (maximum - initialVelocity) * easing;
+    state.angle += state.velocity * dt;
+    state.intensity = clamp(state.velocity / Math.max(0.001, maximum), 0, 1);
+
+    paintMotion(now);
+
+    if (
+      GUI.calibration?.enabled &&
+      now - state.lastCalibration > (GUI.calibration.interval || 6500)
+    ) {
+      state.lastCalibration = now;
+
+      animate(
+        get("calibration-mark"),
+        [
+          { transform: "translateX(0)" },
+          { transform: "translateX(3px)", offset: 0.3 },
+          { transform: "translateX(0)" },
+        ],
+        { duration: 120 }
       );
     }
 
-    tickContainer.replaceChildren(...ticks);
+    state.frame = requestAnimationFrame(frame);
   }
 
-  const frequencyRow = document.querySelector(".frequency-row");
+  state.frame = requestAnimationFrame(frame);
+}
 
-  if (frequencyRow) {
-    const suppliedMin = Number(SITE.receiver?.frequencyMin);
-    const suppliedMax = Number(SITE.receiver?.frequencyMax);
+/* ==========================================================
+   7. TUNER, ANCHORED BRACKET, AND LEADER LINES
+   ========================================================== */
 
-    const min = Number.isFinite(suppliedMin) ? suppliedMin : 88;
-    const max = Number.isFinite(suppliedMax) ? suppliedMax : 108;
+function buildRadio() {
+  const minimum = Number(SITE.receiver?.frequencyMin) || 88;
+  const maximum = Number(SITE.receiver?.frequencyMax) || 108;
 
-    frequencyRow.replaceChildren(
-      ...Array.from({ length: 6 }, (_, i) => {
-        const frequency = min + (max - min) * i / 5;
-        return createElement("span", "", Math.round(frequency));
-      })
-    );
-  }
+  get("frequency-row").replaceChildren(
+    ...Array.from({ length: 6 }, (_, i) =>
+      createElement("span", "", Math.round(minimum + (maximum - minimum) * i / 5))
+    )
+  );
+
+  const tickCount = Math.max(60, sections.length * 12);
+
+  get("scale-ticks").replaceChildren(
+    ...Array.from({ length: tickCount + 1 }, (_, i) =>
+      createElement(
+        "span",
+        i % 12 === 0
+          ? "scale-tick is-major"
+          : i % 3 === 0
+            ? "scale-tick is-medium"
+            : "scale-tick"
+      )
+    )
+  );
 
   UI.range.max = String(sections.length - 1);
-  UI.range.step = "0.001";
 
   stationButtons = sections.map((section, index) => {
-    const button = createElement(
-      "button",
-      "station-button",
-      section.nav
-    );
-
+    const button = createElement("button", "station-button");
     button.type = "button";
 
-    button.setAttribute(
-      "aria-label",
-      `Browse ${section.nav}. Press Tune in to open its folder.`
+    const frequency =
+      minimum + (maximum - minimum) * index / (sections.length - 1);
+
+    button.append(
+      createElement("span", "station-name", section.nav),
+      createElement("span", "station-frequency", `${frequency.toFixed(1)} / SECTION`)
     );
 
     button.addEventListener("click", () => {
-      cancelPendingTune();
-      browsePosition(index, true);
+      commitSection(index, { opener: button });
     });
 
     return button;
   });
 
   UI.stations.replaceChildren(...stationButtons);
+  setText("station-count", `${sections.length} SECTIONS`);
 }
 
-function moveMarker(animate = false) {
+function placeMarker() {
   const track = UI.marker.parentElement;
-
-  if (!track) {
-    return;
-  }
-
-  const width = Math.max(
-    0,
-    track.clientWidth - UI.marker.offsetWidth
-  );
-
-  const target =
-    `translateX(${width * state.position / (sections.length - 1)}px)`;
-
-  const current = getComputedStyle(UI.marker).transform;
-
-  state.markerAnimation?.cancel();
-  state.markerAnimation = null;
-
-  UI.marker.style.transform = target;
-
-  /*
-    Direct dragging updates immediately.
-    Only clicking a station label animates the bar.
-  */
-  if (
-    !animate ||
-    reducedMotion.matches ||
-    typeof UI.marker.animate !== "function"
-  ) {
-    return;
-  }
-
-  const animation = UI.marker.animate(
-    [{ transform: current }, { transform: target }],
-    {
-      duration: duration("--duration-tuner"),
-      easing: token("--ease-in-out"),
-    }
-  );
-
-  state.markerAnimation = animation;
-
-  animation.finished.then(() => {
-    if (state.markerAnimation === animation) {
-      state.markerAnimation = null;
-    }
-  }).catch(() => {
-    if (state.markerAnimation === animation) {
-      state.markerAnimation = null;
-    }
-  });
+  const travel = Math.max(0, track.clientHeight - UI.marker.offsetHeight);
+  const y = travel * state.position / (sections.length - 1);
+  UI.marker.style.transform = `translateY(${y}px)`;
 }
 
-function browsePosition(position, animate = false) {
-  state.position = clamp(
-    Number(position) || 0,
-    0,
-    sections.length - 1
-  );
+function placeBracket() {
+  const button = stationButtons[state.preview];
+  if (!button) return;
 
+  UI.bracket.style.height = `${button.offsetHeight}px`;
+  UI.bracket.style.transform = `translateY(${button.offsetTop}px)`;
+}
+
+function animateInstrumentFrame() {
+  if (reducedMotion.matches) return;
+
+  const delay = duration("--duration-stagger");
+  const time = duration("--duration-frame");
+
+  UI.bracket.querySelectorAll(".bracket-edge").forEach((edge, index) => {
+    const vertical = edge.classList.contains("bracket-left") ||
+      edge.classList.contains("bracket-right");
+
+    animate(
+      edge,
+      [
+        { transform: vertical ? "scaleY(0)" : "scaleX(0)" },
+        { transform: vertical ? "scaleY(1)" : "scaleX(1)" },
+      ],
+      { duration: time, delay: (index % 3) * delay }
+    );
+  });
+
+  document.querySelectorAll(".leader span").forEach((line, index) => {
+    animate(
+      line,
+      [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      { duration: time, delay: (index + 1) * delay }
+    );
+  });
+
+  const first = document.querySelector(".leader-one");
+  const second = document.querySelector(".leader-two");
+
+  if (first) first.style.width = `${34 + state.preview % 3 * 8}%`;
+  if (second) second.style.left = `${8 + state.preview % 4 * 4}%`;
+}
+
+function preview(position, snap = false) {
+  state.position = clamp(Number(position) || 0, 0, sections.length - 1);
   state.preview = normalizeIndex(state.position);
 
-  const section = sections[state.preview];
+  if (snap) state.position = state.preview;
 
   UI.range.value = String(state.position);
-
   UI.range.setAttribute(
     "aria-valuetext",
-    `${section.nav} highlighted. Press Tune in to open its folder.`
+    `${sections[state.preview].nav}. Select opens this section.`
   );
 
-  UI.readout.textContent = section.nav;
+  setText("station-readout", sections[state.preview].nav);
+  setText("channel-readout", String(state.preview + 1).padStart(2, "0"));
 
-  UI.tune.setAttribute(
-    "aria-label",
-    `Tune in to ${section.nav}`
-  );
-
-  stationButtons.forEach((button, index) => {
-    if (index === state.preview) {
-      button.setAttribute("aria-current", "location");
-    } else {
-      button.removeAttribute("aria-current");
-    }
+  stationButtons.forEach((button, i) => {
+    if (i === state.preview) button.setAttribute("aria-current", "location");
+    else button.removeAttribute("aria-current");
   });
 
-  moveMarker(animate);
-}
-
-function cancelPendingTune() {
-  if (state.pendingIndex === null) {
-    return;
-  }
-
-  state.tuneVersion += 1;
-  state.pendingIndex = null;
-
-  /*
-    Cancel the folder-opening callback, not the physical motion.
-    The current braking movement can finish smoothly.
-  */
-  Motion.completion = null;
-  setText("receiver-status", "Browsing / Press Tune in");
+  applyAccent(state.preview);
+  placeMarker();
+  placeBracket();
 }
 
 function setupRadio() {
   UI.range.addEventListener("input", () => {
-    cancelPendingTune();
-    browsePosition(UI.range.value, false);
+    if (state.phase === "braking") startIdle();
+    preview(UI.range.value);
   });
 
-  /*
-    Deliberately no change handler:
-    releasing the slider must not open a folder.
-  */
+  UI.range.addEventListener("change", () => {
+    preview(UI.range.value, true);
+    animateInstrumentFrame();
+  });
 
   UI.range.addEventListener("keydown", (event) => {
-    let position = state.position;
-
-    switch (event.key) {
-      case "ArrowRight":
-      case "ArrowUp":
-        position += 0.1;
-        break;
-
-      case "ArrowLeft":
-      case "ArrowDown":
-        position -= 0.1;
-        break;
-
-      case "PageUp":
-        position += 1;
-        break;
-
-      case "PageDown":
-        position -= 1;
-        break;
-
-      case "Home":
-        position = 0;
-        break;
-
-      case "End":
-        position = sections.length - 1;
-        break;
-
-      case "Enter":
-        event.preventDefault();
-        UI.tune.focus();
-        return;
-
-      default:
-        return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      preview(UI.range.value, true);
+      commitSection(state.preview, { opener: UI.range });
     }
-
-    event.preventDefault();
-    cancelPendingTune();
-    browsePosition(position, false);
   });
 
-  UI.tune.addEventListener("click", () => {
-    tuneSection(state.preview, {
-      opener: UI.tune,
-      alignMarker: false,
-    });
+  UI.select.addEventListener("click", () => {
+    preview(UI.range.value, true);
+    commitSection(state.preview, { opener: UI.select });
   });
 
   if ("ResizeObserver" in window) {
     const observer = new ResizeObserver(() => {
-      moveMarker(false);
+      placeMarker();
+      placeBracket();
     });
-
+    observer.observe(UI.stations);
     observer.observe(UI.marker.parentElement);
   } else {
     window.addEventListener("resize", () => {
-      moveMarker(false);
+      placeMarker();
+      placeBracket();
     });
   }
 }
 
 /* ==========================================================
-   10. FOLDER CONTENT AND ITEM ANIMATIONS
+   8. RENDERING THE REUSABLE SECTION FRAME
    ========================================================== */
-
-function cancelItems() {
-  state.itemAnimations.forEach((animation) => {
-    animation.cancel();
-  });
-
-  state.itemAnimations.clear();
-}
 
 function renderFolder(index) {
   const section = sections[index];
+  const content = registry.get(section.type)(section);
 
-  cancelItems();
+  if (!(content instanceof Node)) {
+    throw new TypeError(`"${section.title}" did not return a DOM Node.`);
+  }
 
   setText("folder-title", section.title);
   setText("folder-tab-label", section.nav);
   setText("folder-eyebrow", section.eyebrow);
   setText("folder-description", section.description);
-
   setText(
     "folder-reference",
-    `${String(index + 1).padStart(2, "0")} / ` +
-    `${String(sections.length).padStart(2, "0")}`
+    `${String(index + 1).padStart(2, "0")} / ${String(sections.length).padStart(2, "0")}`
   );
 
   const eyebrow = get("folder-eyebrow");
   const description = get("folder-description");
+  if (eyebrow) eyebrow.hidden = !section.eyebrow;
+  if (description) description.hidden = !section.description;
 
-  if (eyebrow) {
-    eyebrow.hidden = !section.eyebrow;
-  }
-
-  if (description) {
-    description.hidden = !section.description;
-  }
-
-  UI.dialog.dataset.section = section.id;
-
-  try {
-    const content = registry.get(section.type)(section);
-
-    if (!(content instanceof Node)) {
-      throw new TypeError("A section renderer must return a DOM Node.");
-    }
-
-    UI.body.replaceChildren(content);
-  } catch (error) {
-    console.error(error);
-
-    UI.body.replaceChildren(
-      createElement(
-        "p",
-        "site-error",
-        `Check the content and renderer for "${section.title}".`
-      )
-    );
-  }
-
+  UI.body.replaceChildren(content);
   UI.sheet.scrollTop = 0;
+  UI.dialog.dataset.section = section.id;
 }
 
-function animateItems() {
-  const root = UI.body.firstElementChild;
+function revealFolder(index, version, opener) {
+  if (version !== state.version) return;
 
-  if (!root || typeof root.animate !== "function") {
+  try {
+    renderFolder(index);
+  } catch (error) {
+    showError(
+      error,
+      () => commitSection(index, { force: true, instant: true })
+    );
     return;
   }
 
-  const items = root.matches(".stack, .grid, .keyvalue-list")
-    ? [...root.children]
-    : [root];
+  const wasOpen = UI.dialog.open;
 
-  items.forEach((item, index) => {
-    const animation = item.animate(
-      reducedMotion.matches
-        ? [{ opacity: 0 }, { opacity: 1 }]
-        : [
-            { opacity: 0, transform: "translateX(16px)" },
-            { opacity: 1, transform: "translateX(0)" },
-          ],
-      {
-        duration: duration("--duration-item"),
-        delay: index * duration("--duration-stagger"),
-        easing: token("--ease-out"),
-        fill: "both",
-      }
-    );
-
-    state.itemAnimations.add(animation);
-
-    animation.finished.then(() => {
-      state.itemAnimations.delete(animation);
-      animation.cancel();
-    }).catch(() => {
-      state.itemAnimations.delete(animation);
-    });
-  });
-}
-
-/* ==========================================================
-   11. FOLDER OPEN/CLOSE AND FOCUS
-   ========================================================== */
-
-async function openFolder(index, opener) {
-  const version = ++state.folderVersion;
-  const alreadyOpen = UI.dialog.open;
-
-  /*
-    Capture the visual state before cancelling an interrupted
-    folder animation.
-  */
-  const current = getComputedStyle(UI.frame);
-
-  const from = alreadyOpen
-    ? {
-        opacity: current.opacity,
-        transform: current.transform,
-      }
-    : {
-        opacity: 0,
-        transform: "translateX(100%)",
-      };
-
-  state.folderAnimation?.cancel();
-  state.folderAnimation = null;
-
-  if (!alreadyOpen) {
+  if (!wasOpen) {
     state.returnFocus = opener instanceof HTMLElement
       ? opener
       : document.activeElement;
-  }
-
-  renderFolder(index);
-
-  UI.dialog.classList.remove("is-closing");
-  UI.dialog.classList.add("is-opening");
-
-  if (!UI.dialog.open) {
     UI.dialog.showModal();
   }
 
   document.body.classList.add("folder-open");
+  state.phase = "opening";
   UI.title.focus({ preventScroll: true });
 
-  animateItems();
+  const time = duration("--duration-folder-in");
 
-  if (typeof UI.frame.animate !== "function") {
-    UI.dialog.classList.remove("is-opening");
-    return;
-  }
-
-  const animation = UI.frame.animate(
+  /*
+    Translation is a hard-edged side reveal: no opacity fade.
+    Existing open folders reuse the same sheet.
+  */
+  const animation = animate(
+    UI.frame,
     reducedMotion.matches
-      ? [{ opacity: 0 }, { opacity: 1 }]
-      : [from, { opacity: 1, transform: "translateX(0)" }],
-    {
-      duration: duration("--duration-folder-in"),
-      easing: token("--ease-out"),
-      fill: "both",
-    }
+      ? [{ transform: "none" }, { transform: "none" }]
+      : [
+          { transform: wasOpen ? "translateX(24px)" : "translateX(110%)" },
+          { transform: "translateX(0)" },
+        ],
+    { duration: time }
   );
 
-  state.folderAnimation = animation;
+  const root = UI.body.firstElementChild;
+  const items = root?.matches(".stack, .grid, .keyvalue-list")
+    ? [...root.children]
+    : root ? [root] : [];
 
-  try {
-    await animation.finished;
-  } catch {
-    return;
+  if (!reducedMotion.matches) {
+    items.forEach((item, i) => {
+      animate(
+        item,
+        [
+          { transform: "translateX(18px)" },
+          { transform: "translateX(0)" },
+        ],
+        {
+          duration: Math.max(0, time - 51),
+          delay: ((i % 3) + 1) * 17,
+        }
+      );
+    });
   }
 
-  if (version !== state.folderVersion) {
-    return;
-  }
-
-  animation.cancel();
-  state.folderAnimation = null;
-  UI.dialog.classList.remove("is-opening");
-}
-
-async function closeFolder(options = {}) {
-  const {
-    syncHash = true,
-    immediate = false,
-  } = options;
-
-  state.tuneVersion += 1;
-  state.pendingIndex = null;
-  Motion.completion = null;
-
-  if (!UI.dialog.open) {
-    return;
-  }
-
-  const version = ++state.folderVersion;
-  const current = getComputedStyle(UI.frame);
-
-  const from = {
-    opacity: current.opacity,
-    transform: current.transform,
+  const finish = () => {
+    if (version !== state.version) return;
+    state.phase = "open";
+    setText("receiver-status", `Open / ${sections[index].nav}`);
+    announce(`${sections[index].title} opened.`);
   };
 
-  state.folderAnimation?.cancel();
-  state.folderAnimation = null;
-
-  cancelItems();
-
-  UI.dialog.classList.remove("is-opening");
-  UI.dialog.classList.add("is-closing");
-
-  if (!immediate && typeof UI.frame.animate === "function") {
-    const animation = UI.frame.animate(
-      reducedMotion.matches
-        ? [{ opacity: from.opacity }, { opacity: 0 }]
-        : [
-            from,
-            { opacity: 0, transform: "translateX(100%)" },
-          ],
-      {
-        duration: duration("--duration-folder-out"),
-        easing: token("--ease-in-out"),
-        fill: "both",
-      }
-    );
-
-    state.folderAnimation = animation;
-
-    try {
-      await animation.finished;
-    } catch {
-      return;
-    }
-
-    if (version !== state.folderVersion) {
-      return;
-    }
-
-    animation.cancel();
-    state.folderAnimation = null;
-  }
-
-  UI.dialog.classList.remove("is-opening", "is-closing");
-  UI.dialog.close();
-
-  document.body.classList.remove("folder-open");
-
-  if (syncHash) {
-    writeHash("home");
-  }
-
-  if (
-    state.returnFocus instanceof HTMLElement &&
-    state.returnFocus.isConnected
-  ) {
-    state.returnFocus.focus({ preventScroll: true });
-  }
-
-  setText("receiver-status", "Standby / Tuned");
-  announce("Folder tucked away. Returned to the tuner.");
-}
-
-function setupFolder() {
-  UI.close.addEventListener("click", () => {
-    void closeFolder();
-  });
-
-  UI.closeBottom.addEventListener("click", () => {
-    void closeFolder();
-  });
-
-  UI.dialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    void closeFolder();
-  });
-
-  UI.dialog.addEventListener("click", (event) => {
-    if (event.target !== UI.dialog) {
-      return;
-    }
-
-    const bounds = UI.dialog.getBoundingClientRect();
-
-    if (
-      event.clientX < bounds.left ||
-      event.clientX > bounds.right ||
-      event.clientY < bounds.top ||
-      event.clientY > bounds.bottom
-    ) {
-      void closeFolder();
-    }
-  });
-
-  UI.dialog.addEventListener("close", () => {
-    document.body.classList.remove("folder-open");
-  });
+  if (animation) animation.finished.then(finish).catch(() => {});
+  else finish();
 }
 
 /* ==========================================================
-   12. COMMITTING A SECTION
+   9. LATEST-CHOICE-WINS TRANSITION
 
-   Tune in preserves the exact free-marker position.
-   Direct section links can align the marker to their station.
+   Nominal timeline:
+   - 280 ms landing.
+   - 220 ms folder reveal.
+   No timers and no extra settling stage.
    ========================================================== */
 
-function tuneSection(index, options = {}) {
+function commitSection(index, options = {}) {
   const {
+    opener = UI.select,
     syncHash = true,
-    immediate = false,
-    opener = UI.tune,
-    alignMarker = true,
+    instant = false,
+    force = false,
   } = options;
 
   index = normalizeIndex(index);
 
-  const version = ++state.tuneVersion;
-  state.pendingIndex = index;
-
-  if (alignMarker) {
-    browsePosition(index, !immediate);
+  if (
+    !force &&
+    state.target === index &&
+    ["braking", "opening", "open"].includes(state.phase)
+  ) {
+    return;
   }
 
-  setText("receiver-status", `Tuning / ${sections[index].nav}`);
+  const version = cancelAll("braking");
+  state.target = index;
 
-  if (syncHash) {
-    writeHash(sections[index].id);
+  preview(index, true);
+  animateInstrumentFrame();
+
+  if (syncHash) writeHash(sections[index].id);
+
+  setText("receiver-status", `Reading / ${sections[index].nav}`);
+
+  const startAngle = state.angle;
+  const speed = state.velocity;
+  const canonical = -index * 360 / sections.length;
+  const time = instant ? 0 : duration("--duration-brake");
+
+  if (time <= 0 || reducedMotion.matches) {
+    state.angle += modulo(canonical - state.angle + 180, 360) - 180;
+    state.velocity = 0;
+    state.intensity = 0;
+    paintMotion(performance.now());
+    revealFolder(index, version, opener);
+    return;
   }
 
-  Motion.land(index, () => {
-    if (version !== state.tuneVersion) {
-      return;
+  let target;
+  let initialTangent;
+
+  if (Math.abs(speed) > 0.001) {
+    const direction = Math.sign(speed);
+    let distance = direction > 0
+      ? modulo(canonical - startAngle, 360)
+      : modulo(startAngle - canonical, 360);
+
+    /*
+      Add full turns while keeping the landing duration fixed.
+      Hermite interpolation preserves starting velocity.
+      tangent <= 3 keeps the path monotonic.
+    */
+    const minimum = Math.abs(speed) * time / 3;
+
+    if (distance < minimum) {
+      distance += Math.ceil((minimum - distance) / 360) * 360;
     }
 
-    state.pendingIndex = null;
-    state.active = index;
+    distance = Math.max(distance, 1);
+    target = startAngle + direction * distance;
+    initialTangent = speed * time;
+  } else {
+    target = startAngle + modulo(canonical - startAngle + 180, 360) - 180;
+    initialTangent = 0;
+  }
 
-    setText("receiver-status", `Tuned / ${sections[index].nav}`);
-    announce(`${sections[index].title} folder opened.`);
+  const delta = target - startAngle;
+  const started = performance.now();
+  const initialIntensity = state.intensity;
 
-    void openFolder(index, opener);
-  }, immediate);
+  function frame(now) {
+    if (version !== state.version) return;
+
+    const t = clamp((now - started) / time, 0, 1);
+    const t2 = t * t;
+    const t3 = t2 * t;
+
+    state.angle =
+      startAngle +
+      delta * (-2 * t3 + 3 * t2) +
+      initialTangent * (t3 - 2 * t2 + t);
+
+    state.velocity =
+      (delta * (-6 * t2 + 6 * t) +
+       initialTangent * (3 * t2 - 4 * t + 1)) / time;
+
+    state.intensity = initialIntensity * (1 - t);
+    paintMotion(now);
+
+    if (t < 1) {
+      state.frame = requestAnimationFrame(frame);
+    } else {
+      state.frame = 0;
+      state.angle = target;
+      state.velocity = 0;
+      state.intensity = 0;
+      paintMotion(now);
+      revealFolder(index, version, opener);
+    }
+  }
+
+  state.frame = requestAnimationFrame(frame);
 }
 
 /* ==========================================================
-   13. URL AND INTERNAL LINK NAVIGATION
+   10. CLOSE FOLDER AND AUTOMATIC RESUME
+   ========================================================== */
+
+function closeFolder(syncHash = true, immediate = false) {
+  endResize();
+
+  const version = cancelAll("closing");
+  state.target = null;
+
+  if (!UI.dialog.open) {
+    if (syncHash) writeHash("home");
+    startIdle();
+    return;
+  }
+
+  const finish = () => {
+    if (version !== state.version) return;
+
+    UI.dialog.close();
+    document.body.classList.remove("folder-open");
+
+    if (syncHash) writeHash("home");
+
+    if (
+      state.returnFocus instanceof HTMLElement &&
+      state.returnFocus.isConnected
+    ) {
+      state.returnFocus.focus({ preventScroll: true });
+    }
+
+    startIdle();
+  };
+
+  const animation = immediate
+    ? null
+    : animate(
+        UI.frame,
+        reducedMotion.matches
+          ? [{ transform: "none" }, { transform: "none" }]
+          : [
+              { transform: "translateX(0)" },
+              { transform: "translateX(110%)" },
+            ],
+        { duration: duration("--duration-folder-out") }
+      );
+
+  if (animation) animation.finished.then(finish).catch(() => {});
+  else finish();
+}
+
+function setupFolder() {
+  UI.close.addEventListener("click", () => closeFolder());
+  UI.closeBottom.addEventListener("click", () => closeFolder());
+
+  UI.dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeFolder();
+  });
+
+  UI.dialog.addEventListener("click", (event) => {
+    if (event.target !== UI.dialog) return;
+    const bounds = UI.dialog.getBoundingClientRect();
+
+    if (event.clientX < bounds.left || event.clientX > bounds.right) {
+      closeFolder();
+    }
+  });
+}
+
+/* ==========================================================
+   11. RESIZABLE FOLDER
+   ========================================================== */
+
+function folderLimits() {
+  const config = GUI.folder || {};
+  const maximum = Math.max(
+    180,
+    Math.min(
+      config.maximumWidth || 1100,
+      window.innerWidth - (config.screenMargin || 56)
+    )
+  );
+
+  return {
+    minimum: Math.min(config.minimumWidth || 340, maximum),
+    maximum,
+  };
+}
+
+function setFolderWidth(value) {
+  const { minimum, maximum } = folderLimits();
+  const width = clamp(value, minimum, maximum);
+
+  preferredFolderWidth = width;
+  UI.dialog.style.width = `${width}px`;
+
+  UI.resizer.setAttribute("aria-valuemin", String(Math.round(minimum)));
+  UI.resizer.setAttribute("aria-valuemax", String(Math.round(maximum)));
+  UI.resizer.setAttribute("aria-valuenow", String(Math.round(width)));
+  UI.resizer.setAttribute("aria-valuetext", `${Math.round(width)} pixels wide`);
+}
+
+function endResize() {
+  if (!resizeDrag) return;
+
+  const pointerId = resizeDrag.id;
+  resizeDrag = null;
+  document.body.classList.remove("folder-resizing");
+
+  try {
+    if (UI.resizer.hasPointerCapture(pointerId)) {
+      UI.resizer.releasePointerCapture(pointerId);
+    }
+  } catch {
+    // Capture may already be released.
+  }
+}
+
+function setupResize() {
+  UI.resizer.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !UI.dialog.open) return;
+
+    event.preventDefault();
+    UI.resizer.focus({ preventScroll: true });
+
+    resizeDrag = {
+      id: event.pointerId,
+      x: event.clientX,
+      width: UI.dialog.getBoundingClientRect().width,
+    };
+
+    document.body.classList.add("folder-resizing");
+
+    try {
+      UI.resizer.setPointerCapture(event.pointerId);
+    } catch {
+      // Window listeners still handle pointer movement.
+    }
+  });
+
+  window.addEventListener("pointermove", (event) => {
+    if (!resizeDrag || event.pointerId !== resizeDrag.id) return;
+
+    setFolderWidth(
+      resizeDrag.width + resizeDrag.x - event.clientX
+    );
+  });
+
+  window.addEventListener("pointerup", endResize);
+  window.addEventListener("pointercancel", endResize);
+  window.addEventListener("blur", endResize);
+  UI.resizer.addEventListener("lostpointercapture", endResize);
+
+  UI.resizer.addEventListener("keydown", (event) => {
+    const { minimum, maximum } = folderLimits();
+    const step = (GUI.folder?.keyboardStep || 32) *
+      (event.shiftKey ? 3 : 1);
+
+    let width = UI.dialog.getBoundingClientRect().width;
+
+    switch (event.key) {
+      case "ArrowLeft":
+        width += step;
+        break;
+      case "ArrowRight":
+        width -= step;
+        break;
+      case "Home":
+        width = minimum;
+        break;
+      case "End":
+        width = maximum;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    setFolderWidth(width);
+  });
+
+  window.addEventListener("resize", () => {
+    if (preferredFolderWidth !== null) {
+      setFolderWidth(preferredFolderWidth);
+    }
+  });
+}
+
+/* ==========================================================
+   12. HASH SYNC AND INTERNAL LINKS
    ========================================================== */
 
 function readHash() {
@@ -1714,47 +1310,24 @@ function writeHash(id) {
   const url = new URL(location.href);
   url.hash = id;
 
-  if (url.hash === location.hash) {
-    return;
-  }
-
-  try {
+  if (url.hash !== location.hash) {
     history.pushState(null, "", url);
-  } catch {
-    location.hash = id;
   }
 }
 
 function setupNavigation() {
   function synchronize() {
-    const id = readHash();
     const index = sections.findIndex(
-      (section) => section.id === id
+      (section) => section.id === readHash()
     );
 
     if (index >= 0) {
-      const pending = state.pendingIndex === index;
-
-      const alreadyOpen =
-        UI.dialog.open &&
-        UI.dialog.dataset.section === id &&
-        !UI.dialog.classList.contains("is-closing");
-
-      if (pending || alreadyOpen) {
-        return;
-      }
-
-      tuneSection(index, {
+      commitSection(index, {
         syncHash: false,
-        immediate: true,
         opener: stationButtons[index],
       });
-    } else {
-      state.tuneVersion += 1;
-      state.pendingIndex = null;
-
-      Motion.stopImmediately();
-      void closeFolder({ syncHash: false });
+    } else if (UI.dialog.open || state.phase === "braking") {
+      closeFolder(false);
     }
   }
 
@@ -1765,171 +1338,143 @@ function setupNavigation() {
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
+      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
       !(event.target instanceof Element)
-    ) {
-      return;
-    }
+    ) return;
 
     const anchor = event.target.closest('a[href^="#"]');
-
-    if (!anchor || anchor.hasAttribute("download")) {
-      return;
-    }
+    if (!anchor) return;
 
     let id;
 
     try {
-      id = decodeURIComponent(
-        anchor.getAttribute("href").slice(1)
-      );
+      id = decodeURIComponent(anchor.getAttribute("href").slice(1));
     } catch {
       return;
     }
 
-    const index = sections.findIndex(
-      (section) => section.id === id
-    );
-
-    if (index < 0) {
-      return;
-    }
+    const index = sections.findIndex((section) => section.id === id);
+    if (index < 0) return;
 
     event.preventDefault();
-
-    tuneSection(index, { opener: anchor });
+    commitSection(index, { opener: anchor });
   });
 }
 
 /* ==========================================================
-   14. LIFECYCLE AND CLEANUP
+   13. MOTION PREFERENCE AND PAGE LIFECYCLE
    ========================================================== */
 
-function finishFolderAnimations() {
-  try {
-    state.folderAnimation?.finish();
-
-    state.itemAnimations.forEach((animation) => {
-      animation.finish();
-    });
-  } catch {
-    // An animation may already be complete.
-  }
-}
-
 function setupLifecycle() {
-  UI.spin.addEventListener("click", () => {
-    state.tuneVersion += 1;
-    state.pendingIndex = null;
-
-    if (Motion.mode === "spinning") {
-      Motion.pause();
-    } else {
-      Motion.start();
-    }
-  });
-
   reducedMotion.addEventListener("change", () => {
-    const pending = Motion.completion;
+    const target = state.target;
 
-    Motion.stopImmediately();
-
-    state.markerAnimation?.cancel();
-    state.markerAnimation = null;
-
-    moveMarker(false);
-    finishFolderAnimations();
-
-    // Preserve a committed selection without requiring motion.
-    pending?.();
+    if (
+      target !== null &&
+      ["braking", "opening"].includes(state.phase)
+    ) {
+      commitSection(target, {
+        force: true,
+        instant: true,
+        syncHash: false,
+      });
+    } else if (!UI.dialog.open && !UI.error.open) {
+      startIdle();
+    } else {
+      cancelAll(UI.error.open ? "error" : "open");
+    }
   });
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
-      state.tuneVersion += 1;
-      state.pendingIndex = null;
+      const target = state.target;
 
-      Motion.stopImmediately();
-      finishFolderAnimations();
+      if (
+        target !== null &&
+        ["braking", "opening"].includes(state.phase)
+      ) {
+        commitSection(target, {
+          force: true,
+          instant: true,
+          syncHash: false,
+        });
+      } else if (state.phase === "closing") {
+        closeFolder(false, true);
+      } else {
+        cancelAll(UI.dialog.open ? "open" : "idle");
+        state.velocity = 0;
+        state.intensity = 0;
+        paintMotion(performance.now());
+      }
     } else {
       updateYear();
+
+      if (!UI.dialog.open && !UI.error.open) {
+        startIdle();
+      }
     }
   });
 
   window.addEventListener("pagehide", () => {
-    state.tuneVersion += 1;
-    state.pendingIndex = null;
-
-    Motion.stopImmediately();
-
-    state.markerAnimation?.cancel();
-    state.markerAnimation = null;
-
-    finishFolderAnimations();
+    cancelAll(UI.dialog.open ? "open" : "idle");
+    state.velocity = 0;
+    state.intensity = 0;
+    endResize();
   });
 
   window.addEventListener("pageshow", (event) => {
-    if (event.persisted) {
-      Motion.stopImmediately();
-      updateYear();
-      moveMarker(false);
+    if (event.persisted && !UI.dialog.open && !UI.error.open) {
+      startIdle();
     }
+    updateYear();
   });
-
-  window.setInterval(updateYear, 60000);
 }
 
 /* ==========================================================
-   15. INITIALIZE
+   14. INITIALIZE
    ========================================================== */
 
 function initialize() {
   try {
     validate();
-    renderProfile();
-    setupTheme();
-    Signal.build();
+    populateProfile();
+    buildSignal();
     buildRadio();
 
     UI.receiver.hidden = false;
+    preview(0, true);
 
-    browsePosition(0, false);
-
+    setupErrors();
     setupRadio();
     setupFolder();
+    setupResize();
     setupNavigation();
     setupLifecycle();
+
+    loadAssets();
 
     const index = sections.findIndex(
       (section) => section.id === readHash()
     );
 
     if (index >= 0) {
-      tuneSection(index, {
+      commitSection(index, {
+        instant: true,
         syncHash: false,
-        immediate: true,
         opener: stationButtons[index],
       });
     } else {
-      Motion.start();
+      startIdle();
     }
   } catch (error) {
     console.error(error);
 
-    if (UI.receiver) {
-      UI.receiver.hidden = false;
-    }
+    if (UI.receiver) UI.receiver.hidden = false;
 
-    const errorMessage = get("site-error");
-
-    if (errorMessage) {
-      errorMessage.textContent =
-        `The portfolio could not start: ${error.message}`;
-
-      errorMessage.hidden = false;
+    if (UI.error && typeof UI.error.showModal === "function") {
+      setText("error-message", error.message);
+      get("error-retry")?.setAttribute("disabled", "");
+      if (!UI.error.open) UI.error.showModal();
     }
   }
 }
