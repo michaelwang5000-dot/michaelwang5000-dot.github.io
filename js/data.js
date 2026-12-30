@@ -10,8 +10,8 @@
    ========================================================== */
 
 export const assets = {
-  diskDark: "",
-  diskLight: "",
+  diskDark: "assets/FM_FloppyDisk",
+  diskLight: "assets/FM_FloppyDisk",
 };
 
 /* ==========================================================
