@@ -1,0 +1,210 @@
+/* ==========================================================
+   MOTION UPGRADE
+   Load after all existing stylesheets.
+   ========================================================== */
+
+:root {
+  --duration-brake: 1200ms;
+  --duration-folder-in: 360ms;
+  --duration-folder-out: 300ms;
+
+  --sequence-pause: 34ms;
+
+  --parallax-art-x: 0px;
+  --parallax-art-y: 0px;
+  --parallax-margin-x: 0px;
+  --parallax-margin-y: 0px;
+}
+
+/* ==========================================================
+   1. DISK TRANSLUCENCY
+
+   JavaScript sets the target based on actual velocity.
+   No ghost copies or blur.
+   ========================================================== */
+
+.disk-rotor {
+  opacity: 1;
+  transition: opacity 220ms cubic-bezier(.65, 0, .35, 1);
+}
+
+/* ==========================================================
+   2. PARALLAX
+
+   Only decorative layers move.
+   Text, tuner controls, cards, and folder tabs stay steady.
+   ========================================================== */
+
+html.parallax-enabled .background-image {
+  transform:
+    translate(
+      var(--parallax-art-x),
+      var(--parallax-art-y)
+    )
+    scale(1.045);
+  transform-origin: center;
+}
+
+html.parallax-enabled .margin-instruments {
+  translate:
+    var(--parallax-margin-x)
+    var(--parallax-margin-y);
+}
+
+html.parallax-enabled .background-image,
+html.parallax-enabled .margin-instruments {
+  will-change: transform;
+}
+
+/* ==========================================================
+   3. PORTFOLIO CLOCK
+   Fixed-size cells prevent layout shifting.
+   ========================================================== */
+
+.portfolio-clock {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.clock-group {
+  display: flex;
+  border: 1px solid var(--line);
+}
+
+.clock-digit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 30px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--cream);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-digit:last-child {
+  border-right: 0;
+}
+
+.clock-digit::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+  opacity: 0.45;
+}
+
+.clock-separator {
+  width: 6px;
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.clock-label {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* ==========================================================
+   4. CONTENT REVEAL AFTER EMPTY FRAME
+
+   Folder frame movement remains controlled by main.js.
+   These classes stage the content inside it.
+   ========================================================== */
+
+.folder-frame.sequence-opening .folder-heading,
+.folder-frame.sequence-opening .folder-reference,
+.folder-frame.sequence-opening .folder-body,
+.folder-frame.sequence-opening .folder-footer {
+  animation: content-open 360ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+.folder-frame.sequence-closing .folder-heading,
+.folder-frame.sequence-closing .folder-reference,
+.folder-frame.sequence-closing .folder-body,
+.folder-frame.sequence-closing .folder-footer {
+  animation: content-close 300ms cubic-bezier(.65, 0, .35, 1) both;
+}
+
+@keyframes content-open {
+  0%, 48% {
+    visibility: hidden;
+    transform: translateX(12px);
+  }
+
+  58% {
+    visibility: visible;
+    transform: translateX(12px);
+  }
+
+  100% {
+    visibility: visible;
+    transform: translateX(0);
+  }
+}
+
+@keyframes content-close {
+  0% {
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  35% {
+    visibility: visible;
+    transform: translateX(12px);
+  }
+
+  46%, 100% {
+    visibility: hidden;
+    transform: translateX(12px);
+  }
+}
+
+/* ==========================================================
+   5. REDUCED MOTION
+   ========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-brake: 0ms;
+    --duration-folder-in: 60ms;
+    --duration-folder-out: 60ms;
+  }
+
+  .disk-rotor {
+    opacity: 1 !important;
+    transition: none;
+  }
+
+  html.parallax-enabled .background-image {
+    transform: none;
+  }
+
+  html.parallax-enabled .margin-instruments {
+    translate: none;
+  }
+
+  .folder-frame.sequence-opening .folder-heading,
+  .folder-frame.sequence-opening .folder-reference,
+  .folder-frame.sequence-opening .folder-body,
+  .folder-frame.sequence-opening .folder-footer,
+  .folder-frame.sequence-closing .folder-heading,
+  .folder-frame.sequence-closing .folder-reference,
+  .folder-frame.sequence-closing .folder-body,
+  .folder-frame.sequence-closing .folder-footer {
+    animation: none;
+  }
+}
