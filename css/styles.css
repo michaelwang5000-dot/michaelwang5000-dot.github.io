@@ -62,7 +62,7 @@
   --duration-reduced: 80ms;
 
   /* Half the previous maximum: 7.5 revolutions per second. */
-  --idle-spin-speed: 900;
+  --idle-spin-speed: 9999;
 
   --signal-layer-count: 3;
   --signal-sample-count: 97;
