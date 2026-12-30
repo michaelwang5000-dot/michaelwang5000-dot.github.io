@@ -291,7 +291,7 @@ const state = {
   version: 0,
   target: null,
   position: 0,
-  : 0,
+  preview: 0,
   angle: 0,
   velocity: 0,
   intensity: 0,
@@ -339,15 +339,10 @@ function animate(node, frames, options = {}) {
   return animation;
 }
 
-function accentFor(index) {
-  const colors = list(GUI.accents);
-  return colors[index % Math.max(1, colors.length)] || "#E9A93B";
-}
 
-function applyAccent(index) {
-  const accent = accentFor(index);
-  document.documentElement.style.setProperty("--accent", accent);
-  document.documentElement.style.setProperty("--red", accent);
+function applyAccent() {
+  document.documentElement.style.setProperty("--accent", "#E9A93B");
+  document.documentElement.style.setProperty("--red", "#E05245");
 }
 
 /* ==========================================================
@@ -776,7 +771,7 @@ function placeMarker() {
 }
 
 function placeBracket() {
-  const button = stationButtons[state.];
+  const button = stationButtons[state.preview];
   if (!button) return;
 
   UI.bracket.style.height = `${button.offsetHeight}px`;
@@ -814,8 +809,13 @@ function animateInstrumentFrame() {
   const first = document.querySelector(".leader-one");
   const second = document.querySelector(".leader-two");
 
-  if (first) first.style.width = `${34 + state. % 3 * 8}%`;
-  if (second) second.style.left = `${8 + state. % 4 * 4}%`;
+  if (first) {
+     first.style.width = `${34 + (state.preview % 3) * 8}%`;
+   }
+   
+   if (second) {
+     second.style.left = `${8 + (state.preview % 4) * 4}%`;
+   }
 }
 
 function preview(position, snap = false) {
