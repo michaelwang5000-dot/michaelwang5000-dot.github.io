@@ -1,33 +1,29 @@
 /* ==========================================================
-   ASSETS
+   1. ASSET PATHS
 
-   Supply your own images. Empty paths use the flat placeholder.
+   Paths are relative to index.html.
 
-   Example:
-   diskDark: "assets/disk-dark.png"
-
-   Paths are relative to index.html, not this JavaScript file.
+   Supply your own disk and logo images.
+   Missing images leave the disk placeholder / empty logo slot.
+   One disk image can serve both themes.
    ========================================================== */
 
 export const assets = {
-  diskDark: "assets/FM_floppydisk.png",
-  diskLight: "assets/FM_floppydisk.png",
+  diskDark: "assets/disk-dark.png",
+  diskLight: "assets/disk-light.png",
+  logo: "assets/wang-tao-logo.png",
 };
 
 /* ==========================================================
-   SITE CONTENT
+   2. SITE CONTENT
 
-   Each section needs:
-   id       Unique URL-friendly name.
-   nav      Short label for the disk.
-   title    Full section heading.
-   type     Registered renderer name.
-   enabled  Whether to include the section.
-
-   Supported built-in types:
-   prose, entries, projects, keyvalue, links, custom
+   Content belongs here.
+   Design and motion settings belong in css/styles.css.
 
    Enable between 3 and 12 sections.
+
+   Built-in section types:
+   prose, entries, projects, keyvalue, links, custom
    ========================================================== */
 
 export const SITE = {
@@ -45,7 +41,21 @@ export const SITE = {
     summary:
       "I'm interested in technology, design, and solving real-world problems. Welcome to my little corner of the internet.",
     exploreSection: "projects",
+
+    // Set to "assets/resume.pdf" after uploading your résumé.
     resumeUrl: "",
+  },
+
+  receiver: {
+    title: "Portfolio receiver",
+    help:
+      "Move the tuner or select a station to open its folder.",
+    band: "FM / INDEX",
+    tuneButton: "Tune in",
+
+    // This is a visual station scale, not a real radio frequency.
+    frequencyMin: 88,
+    frequencyMax: 108,
   },
 
   sections: [
@@ -175,7 +185,7 @@ export const SITE = {
       ],
     },
 
-    /* Example disabled section. Change enabled to true to show it. */
+    // Example disabled section.
     {
       id: "notes",
       nav: "Notes",
@@ -189,11 +199,11 @@ export const SITE = {
     },
 
     /*
-      COPY-PASTE SECTION TEMPLATE
+      COPY-PASTE TEMPLATE
 
       Copy this object into the sections array.
       Remove the surrounding comment.
-      Give it a unique id and set enabled to true.
+      Use a unique id and set enabled to true.
 
       {
         id: "new-section",
@@ -209,6 +219,12 @@ export const SITE = {
       },
     */
   ],
+
+  folder: {
+    closeAction: "Tuck away",
+    returnButton: "Return to tuner",
+    footerLabel: "Portfolio / Section file",
+  },
 
   footer: {
     backToTop: "Back to top ↑",
