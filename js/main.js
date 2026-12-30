@@ -1,7 +1,7 @@
 import { SITE, assets } from "./data.js";
 
 /* ==========================================================
-   1. DOM AND SAFETY HELPERS
+   1. HELPERS
    ========================================================== */
 
 const get = (id) => document.getElementById(id);
@@ -11,32 +11,38 @@ const elements = {
   stage: get("disk-stage"),
   rotor: get("disk-rotor"),
   notches: get("disk-notches"),
-  diskImage: get("disk-image"),
-  diskTitle: get("disk-title"),
-  diskNumber: get("disk-number"),
+  image: get("disk-image"),
   counter: get("index-counter"),
   readout: get("selector-readout"),
   status: get("navigation-status"),
   panel: get("section-panel"),
-  panelEyebrow: get("panel-eyebrow"),
-  panelTitle: get("panel-title"),
-  panelDescription: get("panel-description"),
-  panelBody: get("panel-body"),
+  eyebrow: get("panel-eyebrow"),
+  title: get("panel-title"),
+  description: get("panel-description"),
+  body: get("panel-body"),
   error: get("site-error"),
 };
 
+const reducedMotion = window.matchMedia(
+  "(prefers-reduced-motion: reduce)"
+);
+
+const systemTheme = window.matchMedia(
+  "(prefers-color-scheme: dark)"
+);
+
 function createElement(tag, className = "", text = "") {
-  const element = document.createElement(tag);
-  element.className = className;
-  element.textContent = String(text ?? "");
-  return element;
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = String(text ?? "");
+  return node;
 }
 
 function setText(id, text) {
-  const element = get(id);
+  const node = get(id);
 
-  if (element) {
-    element.textContent = String(text ?? "");
+  if (node) {
+    node.textContent = String(text ?? "");
   }
 }
 
@@ -44,10 +50,6 @@ function asArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
-/*
-  Allow website, email, and phone links.
-  Relative website paths work on both user and project Pages sites.
-*/
 function safeUrl(value) {
   if (typeof value !== "string" || !value.trim()) {
     return null;
@@ -55,9 +57,10 @@ function safeUrl(value) {
 
   try {
     const url = new URL(value, document.baseURI);
-    const allowed = ["http:", "https:", "mailto:", "tel:"];
 
-    return allowed.includes(url.protocol) ? url.href : null;
+    return ["http:", "https:", "mailto:", "tel:"].includes(
+      url.protocol
+    ) ? url.href : null;
   } catch {
     return null;
   }
@@ -70,15 +73,15 @@ function createLink(link, className = "") {
     return null;
   }
 
-  const anchor = createElement("a", className, link.label);
-  anchor.href = url;
+  const node = createElement("a", className, link.label);
+  node.href = url;
 
   if (link.newTab && /^https?:/.test(url)) {
-    anchor.target = "_blank";
-    anchor.rel = "noopener noreferrer";
+    node.target = "_blank";
+    node.rel = "noopener noreferrer";
   }
 
-  return anchor;
+  return node;
 }
 
 function createTags(values) {
@@ -91,32 +94,59 @@ function createTags(values) {
   return list;
 }
 
-function showError(message) {
-  if (elements.error) {
-    elements.error.textContent = message;
-    elements.error.hidden = false;
+function token(name) {
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim();
+}
+
+function duration(name) {
+  const value = token(name);
+  const number = parseFloat(value);
+
+  if (!Number.isFinite(number)) {
+    return 0;
   }
 
-  console.error(message);
+  return value.endsWith("ms") ? number : number * 1000;
+}
+
+function modulo(value, divisor) {
+  return ((value % divisor) + divisor) % divisor;
+}
+
+function shortestDelta(from, to) {
+  return modulo(to - from + 180, 360) - 180;
+}
+
+function reportError(error) {
+  console.error(error);
+
+  if (elements.workspace) {
+    elements.workspace.hidden = false;
+  }
+
+  if (elements.error) {
+    elements.error.textContent =
+      `The portfolio could not start: ${error.message}`;
+    elements.error.hidden = false;
+  }
 }
 
 /* ==========================================================
    2. SECTION REGISTRY
-
-   A renderer receives a section and returns a DOM Node.
-   No content from SITE is inserted using innerHTML.
    ========================================================== */
 
-const sectionRegistry = new Map();
+const registry = new Map();
 
 export function registerSection(type, renderFn) {
   if (typeof type !== "string" || typeof renderFn !== "function") {
     throw new TypeError(
-      "registerSection requires a type name and a renderer function."
+      "registerSection requires a name and a renderer function."
     );
   }
 
-  sectionRegistry.set(type, renderFn);
+  registry.set(type, renderFn);
 }
 
 registerSection("prose", (section) => {
@@ -134,12 +164,12 @@ registerSection("entries", (section) => {
 
   asArray(section.entries).forEach((entry) => {
     const card = createElement("article", "card card-lift");
+
     card.append(createElement("h3", "", entry.title));
 
-    const details = [
-      entry.organization,
-      entry.dates,
-    ].filter(Boolean).join(" · ");
+    const details = [entry.organization, entry.dates]
+      .filter(Boolean)
+      .join(" · ");
 
     if (details) {
       card.append(createElement("p", "meta", details));
@@ -150,13 +180,13 @@ registerSection("entries", (section) => {
     }
 
     if (asArray(entry.points).length) {
-      const list = createElement("ul", "experience-points");
+      const points = createElement("ul", "experience-points");
 
       entry.points.forEach((point) => {
-        list.append(createElement("li", "", point));
+        points.append(createElement("li", "", point));
       });
 
-      card.append(list);
+      card.append(points);
     }
 
     stack.append(card);
@@ -256,16 +286,6 @@ registerSection("links", (section) => {
   return card;
 });
 
-/*
-  Custom sections use a render function stored in SITE.
-
-  Example content:
-  render({ createElement }) {
-    return createElement("p", "", "Custom content.");
-  }
-
-  Return DOM nodes, not HTML strings.
-*/
 registerSection("custom", (section) => {
   const wrapper = createElement("div", "custom-content");
 
@@ -277,26 +297,24 @@ registerSection("custom", (section) => {
     return wrapper;
   }
 
-  const result = section.render({
+  const content = section.render({
     createElement,
     createLink,
     createTags,
   });
 
-  if (!(result instanceof Node)) {
+  if (!(content instanceof Node)) {
     throw new TypeError(
       `Custom section "${section.id}" must return a DOM Node.`
     );
   }
 
-  wrapper.append(result);
+  wrapper.append(content);
   return wrapper;
 });
 
 /*
-  Register additional types here, before initialize() runs.
-
-  Example:
+  Register additional types above initialize(), for example:
 
   registerSection("quote", (section) => {
     return createElement("blockquote", "card", section.quote);
@@ -304,57 +322,54 @@ registerSection("custom", (section) => {
 */
 
 /* ==========================================================
-   3. VALIDATION AND STATE
+   3. STATE AND VALIDATION
    ========================================================== */
 
 let sections = [];
-let selectedIndex = -1;
-let displayedId = null;
+let selectedIndex = 0;
 let notchButtons = [];
-
-const reducedMotion = window.matchMedia(
-  "(prefers-reduced-motion: reduce)"
-);
-
-const systemTheme = window.matchMedia(
-  "(prefers-color-scheme: dark)"
-);
+let spinButton = null;
+let displayedId = null;
 
 const state = {
-  rotation: 0,
-  rotationFrame: 0,
+  angle: 0,
+  velocity: 0,
+  frame: 0,
+  motion: "stopped",
+  selectionVersion: 0,
   panelVersion: 0,
-  exitAnimation: null,
-  entryAnimations: new Set(),
+  panelAnimations: new Set(),
+  panelExit: null,
   drag: null,
   suppressClickUntil: 0,
+  layoutAnimation: null,
 };
 
-function validateSite() {
+function validate() {
   const required = [
     "workspace",
     "stage",
     "rotor",
     "notches",
     "panel",
-    "panelEyebrow",
-    "panelTitle",
-    "panelDescription",
-    "panelBody",
+    "eyebrow",
+    "title",
+    "description",
+    "body",
   ];
 
-  for (const key of required) {
+  required.forEach((key) => {
     if (!elements[key]) {
-      throw new Error(`Missing required page element: ${key}.`);
+      throw new Error(`Missing required element: ${key}.`);
     }
-  }
+  });
 
   sections = asArray(SITE.sections).filter(
     (section) => section.enabled === true
   );
 
   if (sections.length < 3 || sections.length > 12) {
-    throw new Error("Enable between 3 and 12 portfolio sections.");
+    throw new Error("Enable between 3 and 12 sections.");
   }
 
   const ids = new Set();
@@ -363,20 +378,14 @@ function validateSite() {
     if (
       typeof section.id !== "string" ||
       !/^[a-z][a-z0-9-]*$/.test(section.id) ||
-      section.id === "home" ||
-      section.id === "main" ||
-      section.id === "workspace"
+      ["home", "main", "workspace"].includes(section.id)
     ) {
-      throw new Error(
-        `Invalid section id: "${section.id}". Use a unique lowercase slug.`
-      );
+      throw new Error(`Invalid section id: "${section.id}".`);
     }
 
     if (ids.has(section.id)) {
       throw new Error(`Duplicate section id: "${section.id}".`);
     }
-
-    ids.add(section.id);
 
     if (!section.nav || !section.title) {
       throw new Error(
@@ -384,45 +393,29 @@ function validateSite() {
       );
     }
 
-    if (!sectionRegistry.has(section.type)) {
+    if (!registry.has(section.type)) {
       throw new Error(
-        `No renderer registered for type "${section.type}".`
+        `No renderer registered for "${section.type}".`
       );
     }
+
+    ids.add(section.id);
   });
 }
 
-function cssToken(name) {
-  return getComputedStyle(document.documentElement)
-    .getPropertyValue(name)
-    .trim();
+function sectionAngle(index) {
+  return -index * (360 / sections.length);
 }
 
-function durationToken(name) {
-  const value = cssToken(name);
-  const number = parseFloat(value);
-
-  if (!Number.isFinite(number)) {
-    return 0;
-  }
-
-  return value.endsWith("ms") ? number : number * 1000;
-}
-
-function modulo(value, divisor) {
-  return ((value % divisor) + divisor) % divisor;
-}
-
-function shortestDelta(from, to) {
-  return modulo(to - from + 180, 360) - 180;
-}
-
-function stepAngle() {
-  return 360 / sections.length;
+function nearestIndex() {
+  return modulo(
+    Math.round(-state.angle / (360 / sections.length)),
+    sections.length
+  );
 }
 
 /* ==========================================================
-   4. PROFILE, THEME, AND ASSETS
+   4. PROFILE, THEME, AND IMAGES
    ========================================================== */
 
 function renderProfile() {
@@ -450,11 +443,11 @@ function renderProfile() {
   const explore = get("explore-link");
 
   if (explore) {
-    const desired = sections.find(
+    const target = sections.find(
       (section) => section.id === SITE.hero?.exploreSection
     );
 
-    explore.href = `#${desired?.id || sections[0].id}`;
+    explore.href = `#${target?.id || sections[0].id}`;
   }
 
   const resume = get("resume-link");
@@ -477,8 +470,8 @@ function renderProfile() {
 
 let imageRequest = 0;
 
-function updateDiskImage(theme) {
-  const image = elements.diskImage;
+function updateImage(theme) {
+  const image = elements.image;
 
   if (!image) {
     return;
@@ -494,25 +487,16 @@ function updateDiskImage(theme) {
     ? assets.diskLight
     : assets.diskDark;
 
-  const path = preferred || alternate;
-
   image.hidden = true;
   image.removeAttribute("src");
+  elements.stage.classList.remove("has-disk-image");
 
-  if (!path) {
-    return;
-  }
-
-  const url = safeUrl(path);
+  const url = safeUrl(preferred || alternate);
 
   if (!url || !/^https?:/.test(url)) {
     return;
   }
 
-  /*
-    Preload before revealing. An invalid or missing file leaves
-    the plain placeholder visible instead of a broken image.
-  */
   const preload = new Image();
 
   preload.onload = () => {
@@ -522,11 +506,13 @@ function updateDiskImage(theme) {
 
     image.src = url;
     image.hidden = false;
+    elements.stage.classList.add("has-disk-image");
   };
 
   preload.onerror = () => {
     if (request === imageRequest) {
       image.hidden = true;
+      elements.stage.classList.remove("has-disk-image");
     }
   };
 
@@ -538,16 +524,16 @@ function setupTheme() {
   let override = null;
 
   try {
-    const saved = localStorage.getItem("portfolio-theme");
+    const stored = localStorage.getItem("portfolio-theme");
 
-    if (saved === "dark" || saved === "light") {
-      override = saved;
+    if (stored === "dark" || stored === "light") {
+      override = stored;
     }
   } catch {
-    // Storage is optional.
+    // Local storage is optional.
   }
 
-  function applyTheme() {
+  function apply() {
     const theme = override ||
       (systemTheme.matches ? "dark" : "light");
 
@@ -557,17 +543,15 @@ function setupTheme() {
       delete document.documentElement.dataset.theme;
     }
 
-    if (button) {
-      button.setAttribute(
-        "aria-pressed",
-        String(theme === "dark")
-      );
-    }
+    button?.setAttribute(
+      "aria-pressed",
+      String(theme === "dark")
+    );
 
-    updateDiskImage(theme);
+    updateImage(theme);
   }
 
-  applyTheme();
+  apply();
 
   if (button) {
     button.hidden = false;
@@ -581,36 +565,88 @@ function setupTheme() {
       try {
         localStorage.setItem("portfolio-theme", override);
       } catch {
-        // Theme switching works without storage.
+        // The toggle still works without saving.
       }
 
-      applyTheme();
+      apply();
     });
   }
 
   systemTheme.addEventListener("change", () => {
     if (!override) {
-      applyTheme();
+      apply();
     }
   });
 }
 
 /* ==========================================================
-   5. PANEL RENDERING AND INTERRUPTIBLE TRANSITIONS
-
-   Web Animations reads the CSS timing tokens.
-
-   A version number prevents stale asynchronous transitions
-   from rendering old content after a newer selection.
+   5. PANEL ANIMATIONS
    ========================================================== */
 
-function buildSectionContent(section) {
+function cancelPanelEntries() {
+  state.panelAnimations.forEach((animation) => {
+    animation.cancel();
+  });
+
+  state.panelAnimations.clear();
+}
+
+function cancelPanelExit() {
+  if (!state.panelExit) {
+    return;
+  }
+
+  const style = getComputedStyle(elements.panel);
+  const opacity = style.opacity;
+  const transform = style.transform;
+
+  state.panelExit.cancel();
+  state.panelExit = null;
+
+  elements.panel.style.opacity = opacity;
+  elements.panel.style.transform = transform;
+}
+
+function resetPanelStyles() {
+  elements.panel.style.removeProperty("opacity");
+  elements.panel.style.removeProperty("transform");
+}
+
+function animatePanelItem(node, delay = 0) {
+  if (typeof node.animate !== "function") {
+    return;
+  }
+
+  const frames = reducedMotion.matches
+    ? [{ opacity: 0 }, { opacity: 1 }]
+    : [
+        { opacity: 0, transform: "translateY(18px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ];
+
+  const animation = node.animate(frames, {
+    duration: duration("--duration-in"),
+    delay: reducedMotion.matches ? 0 : delay,
+    easing: token("--ease-out"),
+    fill: "both",
+  });
+
+  state.panelAnimations.add(animation);
+
+  animation.finished.then(() => {
+    state.panelAnimations.delete(animation);
+    animation.cancel();
+  }).catch(() => {
+    state.panelAnimations.delete(animation);
+  });
+}
+
+function buildContent(section) {
   try {
-    const renderer = sectionRegistry.get(section.type);
-    const content = renderer(section);
+    const content = registry.get(section.type)(section);
 
     if (!(content instanceof Node)) {
-      throw new TypeError("A section renderer must return a DOM Node.");
+      throw new TypeError("The renderer must return a DOM Node.");
     }
 
     return content;
@@ -625,74 +661,7 @@ function buildSectionContent(section) {
   }
 }
 
-function cancelEntryAnimations() {
-  state.entryAnimations.forEach((animation) => {
-    animation.cancel();
-  });
-
-  state.entryAnimations.clear();
-}
-
-function cancelExitPreservingPosition() {
-  const animation = state.exitAnimation;
-
-  if (!animation) {
-    return;
-  }
-
-  const style = getComputedStyle(elements.panel);
-  const opacity = style.opacity;
-  const transform = style.transform;
-
-  animation.cancel();
-  state.exitAnimation = null;
-
-  elements.panel.style.opacity = opacity;
-  elements.panel.style.transform = transform;
-}
-
-function resetPanelStyles() {
-  elements.panel.style.removeProperty("opacity");
-  elements.panel.style.removeProperty("transform");
-}
-
-function animateEntryElement(element, delay) {
-  if (typeof element.animate !== "function") {
-    return;
-  }
-
-  const frames = reducedMotion.matches
-    ? [
-        { opacity: 0 },
-        { opacity: 1 },
-      ]
-    : [
-        { opacity: 0, transform: "translateY(18px)" },
-        { opacity: 1, transform: "translateY(0)" },
-      ];
-
-  const animation = element.animate(frames, {
-    duration: durationToken("--duration-in"),
-    delay: reducedMotion.matches ? 0 : delay,
-    easing: cssToken("--ease-out"),
-    fill: "both",
-  });
-
-  state.entryAnimations.add(animation);
-
-  animation.finished.then(() => {
-    state.entryAnimations.delete(animation);
-    animation.cancel();
-  }).catch(() => {
-    state.entryAnimations.delete(animation);
-  });
-}
-
-function commitPanel(section, animate) {
-  /*
-    If focus was inside replaced content, move it to the
-    persistent panel wrapper before removing the old nodes.
-  */
+function commitPanel(section, animate = true) {
   const active = document.activeElement;
 
   if (
@@ -703,41 +672,31 @@ function commitPanel(section, animate) {
     elements.panel.focus({ preventScroll: true });
   }
 
-  cancelEntryAnimations();
+  cancelPanelEntries();
   resetPanelStyles();
 
-  elements.panelEyebrow.textContent = section.eyebrow || "";
-  elements.panelEyebrow.hidden = !section.eyebrow;
+  elements.eyebrow.textContent = section.eyebrow || "";
+  elements.eyebrow.hidden = !section.eyebrow;
 
-  elements.panelTitle.textContent = section.title;
+  elements.title.textContent = section.title;
+  elements.description.textContent = section.description || "";
+  elements.description.hidden = !section.description;
 
-  elements.panelDescription.textContent = section.description || "";
-  elements.panelDescription.hidden = !section.description;
-
-  elements.panelBody.replaceChildren(
-    buildSectionContent(section)
-  );
-
-  displayedId = section.id;
+  elements.body.replaceChildren(buildContent(section));
   elements.panel.dataset.section = section.id;
 
-  /*
-    Animate top-level cards/rows instead of nested descendants,
-    avoiding compounded fades and transforms.
-  */
-  const root = elements.panelBody.firstElementChild;
-  let items = [];
+  displayedId = section.id;
 
-  if (root) {
-    if (
-      root.matches(".stack, .grid, .keyvalue-list") &&
-      root.children.length
-    ) {
-      items = [...root.children];
-    } else {
-      items = [root];
-    }
-  }
+  const root = elements.body.firstElementChild;
+
+  const items = root
+    ? (
+        root.matches(".stack, .grid, .keyvalue-list") &&
+        root.children.length
+          ? [...root.children]
+          : [root]
+      )
+    : [];
 
   items.forEach((item, index) => {
     item.setAttribute("data-panel-item", "");
@@ -748,27 +707,28 @@ function commitPanel(section, animate) {
     const heading = elements.panel.querySelector(".panel-heading");
 
     if (heading) {
-      animateEntryElement(heading, 0);
+      animatePanelItem(heading);
     }
 
-    const stagger = durationToken("--duration-stagger");
+    const stagger = duration("--duration-stagger");
 
     items.forEach((item, index) => {
-      animateEntryElement(item, (index + 1) * stagger);
+      animatePanelItem(item, (index + 1) * stagger);
     });
   }
 
   elements.panel.setAttribute("aria-busy", "false");
 
   if (elements.status) {
-    elements.status.textContent = `${section.title} section selected.`;
+    elements.status.textContent =
+      `${section.title} section selected.`;
   }
 }
 
 async function showPanel(section, immediate = false) {
   const version = ++state.panelVersion;
 
-  cancelExitPreservingPosition();
+  cancelPanelExit();
 
   if (
     immediate ||
@@ -781,17 +741,17 @@ async function showPanel(section, immediate = false) {
 
   elements.panel.setAttribute("aria-busy", "true");
 
-  const computed = getComputedStyle(elements.panel);
+  const style = getComputedStyle(elements.panel);
 
   const frames = reducedMotion.matches
     ? [
-        { opacity: computed.opacity },
+        { opacity: style.opacity },
         { opacity: 0 },
       ]
     : [
         {
-          opacity: computed.opacity,
-          transform: computed.transform,
+          opacity: style.opacity,
+          transform: style.transform,
         },
         {
           opacity: 0,
@@ -800,17 +760,16 @@ async function showPanel(section, immediate = false) {
       ];
 
   const animation = elements.panel.animate(frames, {
-    duration: durationToken("--duration-out"),
-    easing: cssToken("--ease-in-out"),
+    duration: duration("--duration-out"),
+    easing: token("--ease-in-out"),
     fill: "both",
   });
 
-  state.exitAnimation = animation;
+  state.panelExit = animation;
 
   try {
     await animation.finished;
   } catch {
-    // A newer section selection interrupted this exit.
     return;
   }
 
@@ -818,24 +777,30 @@ async function showPanel(section, immediate = false) {
     return;
   }
 
-  state.exitAnimation = null;
+  state.panelExit = null;
   animation.cancel();
 
   commitPanel(section, true);
 }
 
 /* ==========================================================
-   6. ROTATION
+   6. ROTATION ENGINE
 
-   The current angle is stored continuously, not rounded.
-   Interrupting a spin starts the next spin from that angle.
+   All rotation uses one continuously updated angle.
 
-   CSS's cubic-bezier ease-out is evaluated for requestAnimationFrame
-   so drag, inertia, snapping, and programmatic spin share one state.
+   Idle:
+     Constant high-speed rotation.
+
+   Brake:
+     Continues in the current direction.
+     Preserves the starting velocity and decelerates to zero.
+
+   Section-to-section:
+     Shortest path with the CSS ease-in-out curve.
    ========================================================== */
 
-function setRotation(angle) {
-  state.rotation = angle;
+function setAngle(angle) {
+  state.angle = angle;
 
   elements.stage.style.setProperty(
     "--rotation",
@@ -843,15 +808,22 @@ function setRotation(angle) {
   );
 }
 
-function stopRotation() {
-  if (state.rotationFrame) {
-    cancelAnimationFrame(state.rotationFrame);
-    state.rotationFrame = 0;
+function cancelRotation() {
+  if (state.frame) {
+    cancelAnimationFrame(state.frame);
   }
+
+  state.frame = 0;
+}
+
+function stopRotation() {
+  cancelRotation();
+  state.velocity = 0;
+  state.motion = "stopped";
 }
 
 function cubicBezier(progress, x1, y1, x2, y2) {
-  function coordinate(t, a, b) {
+  const coordinate = (t, a, b) => {
     const inverse = 1 - t;
 
     return (
@@ -859,13 +831,13 @@ function cubicBezier(progress, x1, y1, x2, y2) {
       3 * inverse * t * t * b +
       t * t * t
     );
-  }
+  };
 
   let low = 0;
   let high = 1;
   let t = progress;
 
-  for (let i = 0; i < 14; i += 1) {
+  for (let i = 0; i < 16; i += 1) {
     const x = coordinate(t, x1, x2);
 
     if (Math.abs(x - progress) < 0.00001) {
@@ -884,60 +856,288 @@ function cubicBezier(progress, x1, y1, x2, y2) {
   return coordinate(t, y1, y2);
 }
 
-function rotationEasing(progress) {
-  const values = cssToken("--ease-out").match(
-    /-?\d*\.?\d+/g
-  );
+function easingFunction(name) {
+  const values = token(name).match(/-?\d*\.?\d+/g);
 
   if (!values || values.length !== 4) {
-    return progress;
+    return (progress) => progress;
   }
 
-  return cubicBezier(progress, ...values.map(Number));
+  const numbers = values.map(Number);
+
+  return (progress) => cubicBezier(progress, ...numbers);
 }
 
-function rotateToSection(index, immediate = false) {
-  stopRotation();
+function rotateShortest(index, onComplete, immediate = false) {
+  cancelRotation();
 
-  const canonicalTarget = -index * stepAngle();
-
-  const target = state.rotation +
-    shortestDelta(state.rotation, canonicalTarget);
-
-  const duration = durationToken("--duration-spin");
+  const start = state.angle;
+  const target = start + shortestDelta(start, sectionAngle(index));
+  const totalDuration = duration("--duration-spin");
 
   if (
     immediate ||
     reducedMotion.matches ||
-    duration <= 0 ||
-    Math.abs(target - state.rotation) < 0.01
+    totalDuration <= 0 ||
+    Math.abs(target - start) < 0.01
   ) {
-    setRotation(target);
+    setAngle(target);
+    state.velocity = 0;
+    state.motion = "stopped";
+    onComplete?.();
     return;
   }
 
-  const start = state.rotation;
-  const startTime = performance.now();
+  const ease = easingFunction("--ease-in-out");
+  const started = performance.now();
+  let previousTime = started;
+  let previousAngle = start;
+
+  state.motion = "snapping";
 
   function frame(now) {
-    const progress = Math.min(1, (now - startTime) / duration);
-    const eased = rotationEasing(progress);
+    const progress = Math.min(1, (now - started) / totalDuration);
+    const angle = start + (target - start) * ease(progress);
 
-    setRotation(start + (target - start) * eased);
+    state.velocity = (angle - previousAngle) /
+      Math.max(1, now - previousTime);
+
+    previousAngle = angle;
+    previousTime = now;
+
+    setAngle(angle);
 
     if (progress < 1) {
-      state.rotationFrame = requestAnimationFrame(frame);
+      state.frame = requestAnimationFrame(frame);
     } else {
-      state.rotationFrame = 0;
-      setRotation(target);
+      state.frame = 0;
+      state.velocity = 0;
+      state.motion = "stopped";
+      setAngle(target);
+      onComplete?.();
     }
   }
 
-  state.rotationFrame = requestAnimationFrame(frame);
+  state.frame = requestAnimationFrame(frame);
+}
+
+function brakeToSection(index, onComplete) {
+  const initialVelocity = state.velocity;
+
+  if (
+    reducedMotion.matches ||
+    Math.abs(initialVelocity) < 0.03
+  ) {
+    rotateShortest(index, onComplete);
+    return;
+  }
+
+  cancelRotation();
+
+  const direction = Math.sign(initialVelocity);
+  const speed = Math.abs(initialVelocity);
+  const start = state.angle;
+  const canonical = sectionAngle(index);
+
+  /*
+    Choose an equivalent landing angle ahead of the disk.
+
+    Full turns are allowed while braking from a fast spin.
+    This avoids abruptly reversing direction.
+  */
+  let distance = direction > 0
+    ? modulo(canonical - start, 360)
+    : modulo(start - canonical, 360);
+
+  const minimumDistance =
+    speed * duration("--duration-brake") / 2;
+
+  if (distance < minimumDistance) {
+    distance += Math.ceil(
+      (minimumDistance - distance) / 360
+    ) * 360;
+  }
+
+  distance = Math.max(distance, 1);
+
+  const target = start + direction * distance;
+
+  /*
+    position(t) = distance * (2t - t²)
+
+    Its starting speed matches the current speed, and its
+    ending speed is zero. No bounce or direction reversal.
+  */
+  const totalDuration = 2 * distance / speed;
+  const started = performance.now();
+
+  state.motion = "braking";
+
+  function frame(now) {
+    const progress = Math.min(1, (now - started) / totalDuration);
+    const travel = distance * (2 * progress - progress * progress);
+
+    setAngle(start + direction * travel);
+    state.velocity = initialVelocity * (1 - progress);
+
+    if (progress < 1) {
+      state.frame = requestAnimationFrame(frame);
+    } else {
+      state.frame = 0;
+      state.velocity = 0;
+      state.motion = "stopped";
+      setAngle(target);
+      onComplete?.();
+    }
+  }
+
+  state.frame = requestAnimationFrame(frame);
+}
+
+function updateSpinButton() {
+  if (!spinButton) {
+    return;
+  }
+
+  const inIntro = document.body.classList.contains("disk-idle");
+
+  spinButton.textContent = inIntro
+    ? "Stop spinning"
+    : "Spin disk";
+
+  spinButton.hidden = reducedMotion.matches;
+}
+
+function startIdleSpin() {
+  if (reducedMotion.matches) {
+    selectSection(selectedIndex, { immediate: true });
+    return;
+  }
+
+  releaseDrag();
+  cancelRotation();
+
+  state.selectionVersion += 1;
+  state.panelVersion += 1;
+
+  cancelPanelExit();
+  cancelPanelEntries();
+  resetPanelStyles();
+
+  state.layoutAnimation?.cancel();
+  state.layoutAnimation = null;
+
+  document.body.classList.add("disk-idle");
+
+  const speed = Math.max(
+    0,
+    parseFloat(token("--idle-spin-speed")) || 0
+  ) / 1000;
+
+  state.motion = "idle";
+  state.velocity = speed;
+
+  setText("selector-readout", "Select a section");
+  setText("index-counter", "SPINNING");
+
+  const help = get("disk-help");
+
+  if (help) {
+    help.textContent =
+      "Select a numbered notch or use the arrow keys to slow the disk and open a section.";
+  }
+
+  updateSpinButton();
+
+  let previousTime = performance.now();
+
+  function frame(now) {
+    const elapsed = Math.min(64, Math.max(0, now - previousTime));
+    previousTime = now;
+
+    setAngle(state.angle + speed * elapsed);
+
+    state.frame = requestAnimationFrame(frame);
+  }
+
+  state.frame = requestAnimationFrame(frame);
 }
 
 /* ==========================================================
-   7. SELECTION, NOTCHES, AND HASH SYNC
+   7. CENTERED INTRO TO PAGE LAYOUT
+
+   FLIP animation keeps the selector visually continuous when
+   it moves from the viewport center into the page layout.
+   Only transform is animated.
+   ========================================================== */
+
+function exitCenteredIntro() {
+  if (!document.body.classList.contains("disk-idle")) {
+    return;
+  }
+
+  const selector = elements.stage.closest(".selector");
+
+  if (!selector) {
+    document.body.classList.remove("disk-idle");
+    return;
+  }
+
+  const before = selector.getBoundingClientRect();
+
+  document.body.classList.remove("disk-idle");
+
+  const after = selector.getBoundingClientRect();
+
+  if (
+    !reducedMotion.matches &&
+    typeof selector.animate === "function"
+  ) {
+    state.layoutAnimation?.cancel();
+
+    const animation = selector.animate(
+      [
+        {
+          transform: `translate(
+            ${before.left - after.left}px,
+            ${before.top - after.top}px
+          )`,
+        },
+        { transform: "translate(0, 0)" },
+      ],
+      {
+        duration: duration("--duration-in"),
+        easing: token("--ease-in-out"),
+      }
+    );
+
+    state.layoutAnimation = animation;
+
+    animation.finished.then(() => {
+      if (state.layoutAnimation === animation) {
+        state.layoutAnimation = null;
+      }
+
+      animation.cancel();
+    }).catch(() => {
+      if (state.layoutAnimation === animation) {
+        state.layoutAnimation = null;
+      }
+    });
+  }
+
+  const help = get("disk-help");
+
+  if (help) {
+    help.textContent =
+      "Select a notch, drag or swipe the disk, or use the arrow keys.";
+  }
+
+  updateSpinButton();
+}
+
+/* ==========================================================
+   8. SELECTION AND HASH SYNC
    ========================================================== */
 
 function updateSelectionUI() {
@@ -945,21 +1145,10 @@ function updateSelectionUI() {
   const number = String(selectedIndex + 1).padStart(2, "0");
   const total = String(sections.length).padStart(2, "0");
 
-  if (elements.diskTitle) {
-    elements.diskTitle.textContent = section.nav;
-  }
-
-  if (elements.diskNumber) {
-    elements.diskNumber.textContent = `${number} / ${total}`;
-  }
-
-  if (elements.counter) {
-    elements.counter.textContent = `${number} / ${total}`;
-  }
-
-  if (elements.readout) {
-    elements.readout.textContent = section.nav;
-  }
+  setText("disk-title", section.nav);
+  setText("disk-number", `${number} / ${total}`);
+  setText("index-counter", `${number} / ${total}`);
+  setText("selector-readout", section.nav);
 
   elements.stage.setAttribute(
     "aria-label",
@@ -975,7 +1164,15 @@ function updateSelectionUI() {
   });
 }
 
-function updateHash(id, replace = false) {
+function readHash() {
+  try {
+    return decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return "";
+  }
+}
+
+function writeHash(id, replace = false) {
   const url = new URL(window.location.href);
   url.hash = id;
 
@@ -984,8 +1181,11 @@ function updateHash(id, replace = false) {
   }
 
   try {
-    const method = replace ? "replaceState" : "pushState";
-    history[method](null, "", url);
+    history[replace ? "replaceState" : "pushState"](
+      null,
+      "",
+      url
+    );
   } catch {
     window.location.hash = id;
   }
@@ -998,43 +1198,79 @@ function selectSection(index, options = {}) {
     focusNotch = false,
   } = options;
 
-  index = modulo(index, sections.length);
+  releaseDrag();
 
-  if (state.drag) {
-    releaseDrag();
-  }
-
-  const changed = selectedIndex !== index;
-  selectedIndex = index;
+  selectedIndex = modulo(index, sections.length);
+  const section = sections[selectedIndex];
+  const version = ++state.selectionVersion;
+  const wasIntro = document.body.classList.contains("disk-idle");
 
   updateSelectionUI();
-  rotateToSection(index, immediate);
 
   if (syncHash) {
-    updateHash(sections[index].id);
-  }
-
-  if (changed || !displayedId) {
-    void showPanel(sections[index], immediate);
+    writeHash(section.id);
   }
 
   if (focusNotch) {
-    notchButtons[index]?.focus({ preventScroll: true });
+    notchButtons[selectedIndex]?.focus({ preventScroll: true });
+  }
+
+  /*
+    A new selection invalidates an unfinished panel exit.
+    The final selected section is rendered after its disk lands.
+  */
+  state.panelVersion += 1;
+  cancelPanelExit();
+
+  const complete = () => {
+    if (version !== state.selectionVersion) {
+      return;
+    }
+
+    exitCenteredIntro();
+
+    if (
+      wasIntro ||
+      displayedId !== section.id ||
+      immediate
+    ) {
+      void showPanel(section, immediate);
+    } else {
+      resetPanelStyles();
+      elements.panel.setAttribute("aria-busy", "false");
+    }
+
+    updateSpinButton();
+  };
+
+  if (immediate || reducedMotion.matches) {
+    rotateShortest(selectedIndex, complete, true);
+  } else if (
+    state.motion === "idle" ||
+    state.motion === "braking" ||
+    state.motion === "inertia"
+  ) {
+    brakeToSection(selectedIndex, complete);
+  } else {
+    rotateShortest(selectedIndex, complete);
   }
 }
 
 function buildNotches() {
+  /*
+    Move the notch navigation OUT of the spinning rotor.
+    The existing HTML needs no changes.
+  */
+  elements.stage.append(elements.notches);
   elements.notches.replaceChildren();
 
   notchButtons = sections.map((section, index) => {
     const button = createElement("button", "disk-notch");
-
     button.type = "button";
-    button.dataset.index = String(index);
 
     button.style.setProperty(
       "--angle",
-      `${index * stepAngle()}deg`
+      `${index * (360 / sections.length)}deg`
     );
 
     button.setAttribute(
@@ -1052,10 +1288,6 @@ function buildNotches() {
     button.append(label);
 
     button.addEventListener("click", (event) => {
-      /*
-        Keyboard-generated clicks have detail === 0.
-        Keep those available after a pointer drag.
-      */
       if (
         event.detail !== 0 &&
         performance.now() < state.suppressClickUntil
@@ -1070,46 +1302,60 @@ function buildNotches() {
     elements.notches.append(button);
     return button;
   });
-}
 
-function hashId() {
-  try {
-    return decodeURIComponent(window.location.hash.slice(1));
-  } catch {
-    return "";
-  }
-}
+  const controls = createElement("div", "button-row");
 
-function synchronizeFromHash() {
-  const id = hashId();
-  const index = sections.findIndex((section) => section.id === id);
+  spinButton = createElement(
+    "button",
+    "button button-secondary",
+    "Stop spinning"
+  );
 
-  if (index >= 0) {
-    selectSection(index, { syncHash: false });
-    return;
-  }
+  spinButton.type = "button";
 
-  /*
-    Home and the skip-link hash are not portfolio sections.
-    They retain the current selected section.
-  */
-  if (!id || id === "home" || id === "main") {
-    return;
-  }
+  spinButton.addEventListener("click", () => {
+    if (document.body.classList.contains("disk-idle")) {
+      selectSection(selectedIndex);
+    } else {
+      startIdleSpin();
+    }
+  });
 
-  // Invalid or disabled section hashes fall back to the first section.
-  selectSection(0, { syncHash: false });
-  updateHash(sections[0].id, true);
+  controls.append(spinButton);
+  elements.stage.closest(".selector")?.append(controls);
+
+  updateSpinButton();
 }
 
 function setupHashNavigation() {
-  window.addEventListener("hashchange", synchronizeFromHash);
-  window.addEventListener("popstate", synchronizeFromHash);
+  function synchronize() {
+    const id = readHash();
+    const index = sections.findIndex(
+      (section) => section.id === id
+    );
 
-  /*
-    Handle internal section links without native anchor scrolling.
-    The dynamic panel has a persistent id, not the section slug.
-  */
+    if (index >= 0) {
+      /*
+        popstate and hashchange can both fire for one navigation.
+        Avoid restarting an already-targeted animation.
+      */
+      if (
+        index === selectedIndex &&
+        !document.body.classList.contains("disk-idle")
+      ) {
+        return;
+      }
+
+      selectSection(index, { syncHash: false });
+    } else if (id && id !== "home" && id !== "main") {
+      selectSection(0, { syncHash: false });
+      writeHash(sections[0].id, true);
+    }
+  }
+
+  window.addEventListener("hashchange", synchronize);
+  window.addEventListener("popstate", synchronize);
+
   document.addEventListener("click", (event) => {
     if (
       event.defaultPrevented ||
@@ -1117,34 +1363,31 @@ function setupHashNavigation() {
       event.metaKey ||
       event.ctrlKey ||
       event.shiftKey ||
-      event.altKey
+      event.altKey ||
+      !(event.target instanceof Element)
     ) {
       return;
     }
 
-    const target = event.target;
-
-    if (!(target instanceof Element)) {
-      return;
-    }
-
-    const anchor = target.closest('a[href^="#"]');
+    const anchor = event.target.closest('a[href^="#"]');
 
     if (!anchor || anchor.hasAttribute("download")) {
       return;
     }
 
-    const href = anchor.getAttribute("href");
-
     let id;
 
     try {
-      id = decodeURIComponent(href.slice(1));
+      id = decodeURIComponent(
+        anchor.getAttribute("href").slice(1)
+      );
     } catch {
       return;
     }
 
-    const index = sections.findIndex((section) => section.id === id);
+    const index = sections.findIndex(
+      (section) => section.id === id
+    );
 
     if (index < 0) {
       return;
@@ -1153,12 +1396,8 @@ function setupHashNavigation() {
     event.preventDefault();
     selectSection(index);
 
-    const scrollTarget = anchor.id === "explore-link"
-      ? elements.workspace
-      : null;
-
-    if (scrollTarget) {
-      scrollTarget.scrollIntoView({
+    if (anchor.id === "explore-link") {
+      elements.workspace.scrollIntoView({
         behavior: reducedMotion.matches ? "auto" : "smooth",
         block: "start",
       });
@@ -1167,34 +1406,36 @@ function setupHashNavigation() {
 }
 
 /* ==========================================================
-   8. KEYBOARD CONTROLS
-
-   All notch buttons remain reachable with Tab.
-   Arrow keys work on the stage and on any notch.
+   9. KEYBOARD
    ========================================================== */
 
 function setupKeyboard() {
   elements.stage.addEventListener("keydown", (event) => {
-    let next = selectedIndex;
+    let index = selectedIndex;
 
     switch (event.key) {
       case "ArrowRight":
       case "ArrowDown":
-        next += 1;
+        index += 1;
         break;
 
       case "ArrowLeft":
       case "ArrowUp":
-        next -= 1;
+        index -= 1;
         break;
 
       case "Home":
-        next = 0;
+        index = 0;
         break;
 
       case "End":
-        next = sections.length - 1;
+        index = sections.length - 1;
         break;
+
+      case "Escape":
+        selectSection(selectedIndex, { immediate: true });
+        event.preventDefault();
+        return;
 
       default:
         return;
@@ -1202,20 +1443,14 @@ function setupKeyboard() {
 
     event.preventDefault();
 
-    selectSection(next, {
+    selectSection(index, {
       focusNotch: event.target !== elements.stage,
     });
   });
 }
 
 /* ==========================================================
-   9. POINTER DRAG, SWIPE, INERTIA, AND SNAP
-
-   Mouse / pen: angular dragging around the disk center.
-   Touch: horizontal swipe, preserving vertical page scrolling.
-
-   Inertia is time-based and exponentially decays without bounce.
-   Reduced motion skips visible drag rotation and inertia.
+   10. DRAG, SWIPE, INERTIA, AND SNAP
    ========================================================== */
 
 function pointerAngle(event, center) {
@@ -1240,42 +1475,26 @@ function releaseDrag() {
       elements.stage.releasePointerCapture(drag.pointerId);
     }
   } catch {
-    // Capture may already have been released by the browser.
+    // Capture may already have been released.
   }
 
   return drag;
 }
 
-function nearestSection() {
-  return modulo(
-    Math.round(-state.rotation / stepAngle()),
-    sections.length
-  );
-}
-
-function snapToNearest() {
-  selectSection(nearestSection());
-}
-
 function startInertia(velocity) {
-  stopRotation();
+  cancelRotation();
 
-  if (
-    reducedMotion.matches ||
-    Math.abs(velocity) < 0.015
-  ) {
-    snapToNearest();
+  if (reducedMotion.matches || Math.abs(velocity) < 0.02) {
+    state.motion = "stopped";
+    selectSection(nearestIndex());
     return;
   }
 
+  state.velocity = Math.max(-0.8, Math.min(0.8, velocity));
+  state.motion = "inertia";
+
   let previousTime = performance.now();
   const started = previousTime;
-
-  /*
-    Degrees per millisecond.
-    Clamp extreme pointer samples to a predictable speed.
-  */
-  let speed = Math.max(-0.75, Math.min(0.75, velocity));
   const decayTime = 150;
 
   function frame(now) {
@@ -1283,35 +1502,44 @@ function startInertia(velocity) {
     previousTime = now;
 
     const decay = Math.exp(-elapsed / decayTime);
-    const movement = speed * decayTime * (1 - decay);
+    const movement = state.velocity * decayTime * (1 - decay);
 
-    setRotation(state.rotation + movement);
-    speed *= decay;
+    setAngle(state.angle + movement);
+    state.velocity *= decay;
 
     if (
-      Math.abs(speed) < 0.015 ||
+      Math.abs(state.velocity) < 0.02 ||
       now - started > 900
     ) {
-      state.rotationFrame = 0;
-      snapToNearest();
+      state.frame = 0;
+      state.motion = "stopped";
+      state.velocity = 0;
+
+      selectSection(nearestIndex());
       return;
     }
 
-    state.rotationFrame = requestAnimationFrame(frame);
+    state.frame = requestAnimationFrame(frame);
   }
 
-  state.rotationFrame = requestAnimationFrame(frame);
+  state.frame = requestAnimationFrame(frame);
 }
 
 function setupPointerControls() {
   elements.stage.addEventListener("pointerdown", (event) => {
-    if (!event.isPrimary || event.button !== 0 || state.drag) {
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      state.drag ||
+      (
+        event.target instanceof Element &&
+        event.target.closest("button, a")
+      )
+    ) {
       return;
     }
 
-    stopRotation();
-
-    const stageRect = elements.stage.getBoundingClientRect();
+    const rect = elements.stage.getBoundingClientRect();
     const rotorRect = elements.rotor.getBoundingClientRect();
 
     const center = {
@@ -1319,35 +1547,34 @@ function setupPointerControls() {
       y: rotorRect.top,
     };
 
-    elements.stage.focus({ preventScroll: true });
-
     state.drag = {
       pointerId: event.pointerId,
-      pointerType: event.pointerType,
+      type: event.pointerType,
+      center,
+      width: rect.width,
       startX: event.clientX,
       startY: event.clientY,
       lastX: event.clientX,
-      lastY: event.clientY,
       lastAngle: pointerAngle(event, center),
       lastTime: performance.now(),
-      center,
-      movement: 0,
-      velocity: 0,
       intent: event.pointerType === "touch" ? null : "horizontal",
-      virtualRotation: state.rotation,
-      width: stageRect.width,
       moved: false,
+      movement: 0,
+      virtualAngle: state.angle,
+      velocity: 0,
     };
 
     /*
-      Delay touch capture until horizontal intent is established.
-      Mouse capture also keeps dragging active outside the disk.
+      Do not interrupt idle rotation on a simple tap.
+      A real drag takes ownership after the movement threshold.
     */
+    elements.stage.focus({ preventScroll: true });
+
     if (event.pointerType !== "touch") {
       try {
         elements.stage.setPointerCapture(event.pointerId);
       } catch {
-        // Pointer capture is an enhancement.
+        // Capture is optional.
       }
     }
   });
@@ -1361,15 +1588,15 @@ function setupPointerControls() {
 
     const totalX = event.clientX - drag.startX;
     const totalY = event.clientY - drag.startY;
+    const distance = Math.hypot(totalX, totalY);
 
     if (drag.intent === null) {
-      if (Math.hypot(totalX, totalY) < 8) {
+      if (distance < 8) {
         return;
       }
 
       if (Math.abs(totalY) > Math.abs(totalX)) {
         releaseDrag();
-        rotateToSection(selectedIndex);
         return;
       }
 
@@ -1378,8 +1605,24 @@ function setupPointerControls() {
       try {
         elements.stage.setPointerCapture(event.pointerId);
       } catch {
-        // Continue within the stage if capture is unavailable.
+        // Continue without capture if necessary.
       }
+    }
+
+    if (!drag.moved) {
+      if (distance < 8) {
+        return;
+      }
+
+      drag.moved = true;
+      drag.virtualAngle = state.angle;
+
+      cancelRotation();
+      state.selectionVersion += 1;
+      state.motion = "dragging";
+      state.velocity = 0;
+
+      elements.stage.classList.add("is-dragging");
     }
 
     const now = performance.now();
@@ -1387,21 +1630,16 @@ function setupPointerControls() {
 
     let delta;
 
-    if (drag.pointerType === "touch") {
+    if (drag.type === "touch") {
       delta = (event.clientX - drag.lastX) *
         (180 / Math.max(240, drag.width));
     } else {
       const angle = pointerAngle(event, drag.center);
-
       const radius = Math.hypot(
         event.clientX - drag.center.x,
         event.clientY - drag.center.y
       );
 
-      /*
-        Near the exact center, angular coordinates are unstable.
-        Use horizontal movement there instead.
-      */
       delta = radius < 35
         ? (event.clientX - drag.lastX) * 0.6
         : shortestDelta(drag.lastAngle, angle);
@@ -1409,33 +1647,25 @@ function setupPointerControls() {
       drag.lastAngle = angle;
     }
 
-    drag.virtualRotation += delta;
+    drag.virtualAngle += delta;
     drag.movement += delta;
 
-    const sampleVelocity = delta / elapsed;
-    drag.velocity = drag.velocity * 0.65 + sampleVelocity * 0.35;
+    drag.velocity =
+      drag.velocity * 0.65 + (delta / elapsed) * 0.35;
 
     drag.lastX = event.clientX;
-    drag.lastY = event.clientY;
     drag.lastTime = now;
 
-    if (Math.hypot(totalX, totalY) > 7) {
-      drag.moved = true;
-      elements.stage.classList.add("is-dragging");
+    if (event.cancelable) {
+      event.preventDefault();
     }
 
-    if (drag.moved) {
-      if (event.cancelable) {
-        event.preventDefault();
-      }
-
-      if (!reducedMotion.matches) {
-        setRotation(drag.virtualRotation);
-      }
+    if (!reducedMotion.matches) {
+      setAngle(drag.virtualAngle);
     }
   }, { passive: false });
 
-  function finishPointer(event, cancelled) {
+  function finish(event, cancelled = false) {
     if (
       !state.drag ||
       state.drag.pointerId !== event.pointerId
@@ -1445,43 +1675,49 @@ function setupPointerControls() {
 
     const drag = releaseDrag();
 
-    if (cancelled) {
-      rotateToSection(selectedIndex);
-      return;
-    }
-
     if (!drag.moved) {
-      rotateToSection(selectedIndex);
       return;
     }
 
     state.suppressClickUntil = performance.now() + 400;
 
+    if (cancelled) {
+      selectSection(selectedIndex);
+      return;
+    }
+
     if (reducedMotion.matches) {
-      /*
-        Select a nearby section without showing rotation.
-        A short swipe still moves at least one section.
-      */
-      let steps = Math.round(-drag.movement / stepAngle());
+      let steps = Math.round(
+        -drag.movement / (360 / sections.length)
+      );
 
       if (steps === 0) {
         steps = drag.movement > 0 ? -1 : 1;
       }
 
-      selectSection(selectedIndex + steps, { immediate: false });
+      selectSection(selectedIndex + steps);
       return;
     }
 
     const stale = performance.now() - drag.lastTime > 100;
+
     startInertia(stale ? 0 : drag.velocity);
   }
 
   elements.stage.addEventListener("pointerup", (event) => {
-    finishPointer(event, false);
+    finish(event);
   });
 
   elements.stage.addEventListener("pointercancel", (event) => {
-    finishPointer(event, true);
+    finish(event, true);
+  });
+
+  window.addEventListener("pointerup", (event) => {
+    finish(event);
+  });
+
+  window.addEventListener("pointercancel", (event) => {
+    finish(event, true);
   });
 
   elements.stage.addEventListener("lostpointercapture", (event) => {
@@ -1489,131 +1725,101 @@ function setupPointerControls() {
       state.drag &&
       state.drag.pointerId === event.pointerId
     ) {
-      releaseDrag();
-      rotateToSection(selectedIndex);
+      const drag = releaseDrag();
+
+      if (drag.moved) {
+        selectSection(selectedIndex);
+      }
     }
-  });
-
-  /*
-    A pointer may leave before capture starts, particularly
-    while touch intent is being determined.
-  */
-  window.addEventListener("pointerup", (event) => {
-    finishPointer(event, false);
-  });
-
-  window.addEventListener("pointercancel", (event) => {
-    finishPointer(event, true);
   });
 }
 
 /* ==========================================================
-   10. MOTION PREFERENCE AND PAGE LIFECYCLE
+   11. LIFECYCLE AND MOTION PREFERENCES
    ========================================================== */
+
+function settleImmediately() {
+  releaseDrag();
+  stopRotation();
+
+  state.layoutAnimation?.cancel();
+  state.layoutAnimation = null;
+
+  selectSection(selectedIndex, {
+    syncHash: false,
+    immediate: true,
+  });
+}
 
 function setupLifecycle() {
   reducedMotion.addEventListener("change", () => {
-    releaseDrag();
-    stopRotation();
-
-    /*
-      Recommit the selected panel immediately, cancelling any
-      pending exit or stagger if the preference changes.
-    */
-    state.panelVersion += 1;
-    cancelExitPreservingPosition();
-    cancelEntryAnimations();
-
-    if (selectedIndex >= 0) {
-      rotateToSection(selectedIndex, true);
-      commitPanel(sections[selectedIndex], false);
-    }
+    settleImmediately();
+    updateSpinButton();
   });
 
   window.addEventListener("blur", () => {
     if (state.drag) {
-      releaseDrag();
-      rotateToSection(selectedIndex);
+      settleImmediately();
     }
   });
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
-      releaseDrag();
-      stopRotation();
-
-      if (selectedIndex >= 0) {
-        rotateToSection(selectedIndex, true);
-      }
+      /*
+        Stop background animation and leave a stable selected
+        section when the visitor returns.
+      */
+      settleImmediately();
     }
   });
 
   window.addEventListener("pagehide", () => {
-    releaseDrag();
-    stopRotation();
-
-    state.panelVersion += 1;
-    cancelExitPreservingPosition();
-    cancelEntryAnimations();
-
-    if (selectedIndex >= 0) {
-      commitPanel(sections[selectedIndex], false);
-    }
+    settleImmediately();
+    cancelPanelEntries();
   });
 }
 
 /* ==========================================================
-   11. INITIALIZE
+   12. INITIALIZE
    ========================================================== */
 
 function initialize() {
   try {
-    validateSite();
+    validate();
     renderProfile();
     setupTheme();
     buildNotches();
 
     elements.workspace.hidden = false;
 
-    const requestedId = hashId();
-    const requestedIndex = sections.findIndex(
-      (section) => section.id === requestedId
-    );
-
-    const initialIndex = requestedIndex >= 0 ? requestedIndex : 0;
-
-    selectSection(initialIndex, {
-      syncHash: false,
-      immediate: true,
-    });
-
-    /*
-      Preserve #home and #main, but normalize an invalid section
-      hash and give a hash-less first visit a useful section URL.
-    */
-    if (
-      !requestedId ||
-      (
-        requestedIndex < 0 &&
-        requestedId !== "home" &&
-        requestedId !== "main"
-      )
-    ) {
-      updateHash(sections[initialIndex].id, true);
-    }
-
     setupKeyboard();
     setupPointerControls();
     setupHashNavigation();
     setupLifecycle();
-  } catch (error) {
-    if (elements.workspace) {
-      elements.workspace.hidden = false;
-    }
 
-    showError(
-      `The portfolio could not start: ${error.message}`
+    const id = readHash();
+    const index = sections.findIndex(
+      (section) => section.id === id
     );
+
+    selectedIndex = index >= 0 ? index : 0;
+    updateSelectionUI();
+
+    if (index >= 0 || reducedMotion.matches || id === "main") {
+      selectSection(selectedIndex, {
+        syncHash: false,
+        immediate: true,
+      });
+    } else {
+      /*
+        A fresh visit shows the centered spinning selector.
+        No hash is written until a section is selected.
+      */
+      startIdleSpin();
+    }
+  } catch (error) {
+    document.body.classList.remove("disk-idle");
+    reportError(error);
   }
 }
 
