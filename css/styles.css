@@ -23,7 +23,6 @@
   --button-background: var(--mustard);
   --button-text: var(--black);
 
-  /* Radio now follows the site theme. */
   --radio-background: var(--charcoal);
   --radio-text: var(--cream);
   --radio-muted: #b5aa94;
@@ -51,9 +50,9 @@
 
   --duration-tuner: 350ms;
   --duration-startup: 1500ms;
-  --duration-spin: 850ms;
-  --duration-brake: 1100ms;
-  --duration-pause: 900ms;
+  --duration-spin: 900ms;
+  --duration-brake: 1400ms;
+  --duration-pause: 1100ms;
   --duration-signal-settle: 180ms;
   --duration-folder-in: 500ms;
   --duration-folder-out: 250ms;
@@ -62,25 +61,16 @@
   --duration-hover: 180ms;
   --duration-reduced: 80ms;
 
-  /*
-    Nominal four frames per revolution at 60 Hz:
-    15 revolutions per second × 360 degrees.
-    JavaScript uses elapsed time, not a fixed frame counter.
-  */
-  --idle-spin-speed: 5400;
+  /* Half the previous maximum: 7.5 revolutions per second. */
+  --idle-spin-speed: 2700;
 
-  /* Signal module settings, read by JavaScript. */
   --signal-layer-count: 3;
   --signal-sample-count: 97;
   --signal-max-height: 240;
-
-  /* Angular image-trail settings, read by JavaScript. */
-  --trail-angle: 18;
-  --trail-opacity: 0.1;
 }
 
 /* ==========================================================
-   2. THEME OVERRIDES
+   2. THEMES
    ========================================================== */
 
 @media (prefers-color-scheme: light) {
@@ -122,7 +112,7 @@
 }
 
 /* ==========================================================
-   3. BASE
+   3. BASE AND ACCESSIBILITY
    ========================================================== */
 
 *,
@@ -250,7 +240,6 @@ h3 {
 .frequency-row,
 .station-button,
 .station-readout,
-.radio-footer-label,
 .folder-reference,
 .folder-tab,
 .meta,
@@ -277,7 +266,7 @@ h3 {
 }
 
 /* ==========================================================
-   4. HEADER AND LOGO
+   4. HEADER
    ========================================================== */
 
 .site-header {
@@ -478,24 +467,13 @@ h3 {
   height: var(--disk-size);
 }
 
-.disk-rotor,
-.disk-trail {
+.disk-rotor {
   position: absolute;
   inset: 0;
   transform-origin: center;
   will-change: transform;
 }
 
-.disk-rotor {
-  z-index: 2;
-}
-
-.disk-trail {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.disk-trail img,
 .disk-image {
   display: block;
   width: 100%;
@@ -527,10 +505,8 @@ h3 {
 }
 
 /* ==========================================================
-   7. MODULAR SIGNAL LAYERS
-
-   JavaScript owns signal timing and amplitude.
-   No perpetual CSS animation remains after the disk stops.
+   7. SIGNAL LAYERS
+   JavaScript synchronizes these with the disk.
    ========================================================== */
 
 .signal-field {
@@ -585,7 +561,7 @@ h3 {
 }
 
 /* ==========================================================
-   8. THEME-AWARE RADIO
+   8. FREE-MOVING RADIO TUNER
    ========================================================== */
 
 .radio {
@@ -714,12 +690,9 @@ h3 {
   height: 86px;
   background: var(--radio-red);
   will-change: transform;
+  /* No CSS transition: the bar follows dragging immediately. */
 }
 
-/*
-  Automatic wrapping keeps every station readable and
-  maintains 44px targets even with twelve sections.
-*/
 .station-list {
   display: grid;
   grid-template-columns:
@@ -768,10 +741,10 @@ h3 {
   font-size: 0.8rem;
 }
 
-.radio-footer-label {
-  color: var(--radio-muted);
-  font-size: 0.65rem;
-  text-transform: uppercase;
+.radio .button-primary {
+  border-color: var(--radio-text);
+  background: var(--radio-text);
+  color: var(--radio-background);
 }
 
 /* ==========================================================
@@ -914,7 +887,7 @@ h3 {
 }
 
 /* ==========================================================
-   10. REUSABLE CONTENT
+   10. REUSABLE CONTENT COMPONENTS
    ========================================================== */
 
 .button-row,
@@ -1137,7 +1110,7 @@ h3 {
 }
 
 /* ==========================================================
-   12. RESPONSIVE
+   12. RESPONSIVE LAYOUT
    ========================================================== */
 
 @media (max-width: 900px) {
@@ -1258,12 +1231,10 @@ h3 {
   }
 
   .disk-rotor,
-  .disk-trail,
   .tuning-marker {
     will-change: auto;
   }
 
-  .disk-trail,
   .signal-field {
     display: none;
   }
