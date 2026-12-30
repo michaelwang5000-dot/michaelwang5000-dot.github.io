@@ -10,8 +10,8 @@
    ========================================================== */
 
 export const assets = {
-  diskDark: "assets/FM_FloppyDisk",
-  diskLight: "assets/FM_FloppyDisk",
+  diskDark: "assets/FM_floppydisk.png",
+  diskLight: "assets/FM_floppydisk.png",
 };
 
 /* ==========================================================
