@@ -325,3 +325,13 @@ h1 {
     display: none;
   }
 }
+
+/* Slightly wider tuner. */
+:root {
+  --tuner-width: 290px;
+}
+
+/* Keep the red needle clear of the selection bracket. */
+.tuner-body {
+  column-gap: 24px;
+}
