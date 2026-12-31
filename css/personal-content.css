@@ -1,0 +1,96 @@
+/* ==========================================================
+   ABOUT: INLINE HEADSHOT
+   ========================================================== */
+
+.about-panel {
+  width: 100%;
+}
+
+.about-panel p {
+  max-width: 68ch;
+}
+
+.headshot-figure {
+  margin: 28px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.headshot-image {
+  display: block;
+  width: min(100%, 460px);
+  height: auto;
+  object-fit: contain;
+}
+
+/* ==========================================================
+   EXPERIENCE: PDF VIEWER
+   ========================================================== */
+
+.resume-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.resume-viewer {
+  display: block;
+  width: 100%;
+  height: max(500px, calc(100dvh - 280px));
+  border: 1px solid var(--line);
+  background: var(--black);
+}
+
+.resume-fallback {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ==========================================================
+   PERSONAL: INTEREST BOXES AND ILLUSTRATIONS
+   ========================================================== */
+
+.personal-section {
+  display: grid;
+  gap: 40px;
+  min-width: 0;
+}
+
+.personal-illustrations {
+  min-width: 0;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.personal-illustrations-title {
+  margin-bottom: 24px;
+  color: var(--cream);
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.asset-unavailable {
+  padding: 20px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .resume-viewer {
+    height: 65dvh;
+    min-height: 420px;
+  }
+
+  .personal-section {
+    gap: 28px;
+  }
+}
