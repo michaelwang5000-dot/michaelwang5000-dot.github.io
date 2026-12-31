@@ -91,40 +91,119 @@ export const SITE = {
       ],
     },
 
+{
+  id: "projects",
+  nav: "Projects",
+  title: "MCU Project",
+  type: "boxes",
+  enabled: true,
+  eyebrow: "Things I've built",
+
+  boxes: [
     {
-      id: "projects",
-      nav: "Projects",
-      title: "Selected projects",
-      type: "projects",
-      enabled: true,
-      eyebrow: "Things I've built",
-      projects: [
+      title: "STM32 Through-Hole System-on-Module",
+      label: "EMBEDDED HARDWARE / IN PROGRESS",
+      width: "full",
+
+      content: [
         {
-          title: "Personal Website",
-          description:
-            "A responsive portfolio with reusable content, scroll animations, and a light/dark theme.",
-          tags: ["HTML", "CSS", "JavaScript"],
-          links: [
+          type: "text",
+          body:
+            "I'm designing a modular STM32F401-based microcontroller board in Altium Designer. The goal is to separate the core microcontroller circuitry from application-specific hardware, allowing the same module to be used with two planned carrier boards.",
+        },
+        {
+          type: "text",
+          body:
+            "The module includes external flash, an 8 MHz crystal, a 3.3 V regulator, and an SWD interface for programming and debugging. My work has included developing the schematics, building a component library, and working through the PCB layout.",
+        },
+        {
+          type: "text",
+          body:
+            "The design originally used castellated edges, but evolved into a through-hole system-on-module. Parts have been ordered, and physical validation is the next step. Firmware bring-up in C++ will follow as the hardware is checked.",
+        },
+        {
+          type: "caption",
+          body:
+            "STM32F401 / Altium Designer / Through-hole SOM / Parts ordered / Physical validation pending",
+        },
+      ],
+
+      details: [
+        {
+          title: "Architecture",
+          label: "SYSTEM DESIGN",
+          size: "large",
+
+          content: [
             {
-              label: "Source code",
-              url: "https://github.com/YOURUSERNAME/YOURUSERNAME.github.io",
+              type: "text",
+              body:
+                "The project separates the reusable MCU core from its carrier boards. The module contains the microcontroller and supporting circuitry, while the planned carriers provide the connections and hardware needed for different applications.",
+            },
+            {
+              type: "text",
+              body:
+                "Core circuitry includes an STM32F401, external flash, an 8 MHz crystal, a 3.3 V regulator, and SWD programming and debugging access.",
+            },
+            {
+              type: "caption",
+              body:
+                "A reusable core module with two planned carrier boards.",
             },
           ],
         },
+
         {
-          title: "Another Interesting Project",
-          description:
-            "Explain what you built, why you built it, and what you learned.",
-          tags: ["Python", "Data Analysis"],
-          links: [
+          title: "Design Evolution",
+          label: "PCB / INTERFACE",
+          size: "medium",
+
+          content: [
             {
-              label: "View project",
-              url: "https://github.com/YOURUSERNAME/PROJECT",
+              type: "text",
+              body:
+                "The initial concept used castellated edges to connect the core module to its carrier. The current design instead uses a through-hole interface.",
+            },
+            {
+              type: "text",
+              body:
+                "The design process has involved schematic development, component-library work, and PCB layout in Altium Designer.",
+            },
+            {
+              type: "caption",
+              body:
+                "Castellated concept → Through-hole system-on-module",
+            },
+          ],
+        },
+
+        {
+          title: "Validation and Bring-Up",
+          label: "NEXT STEPS",
+          size: "medium",
+
+          content: [
+            {
+              type: "text",
+              body:
+                "Parts have been ordered. Physical validation will begin once the hardware is available.",
+            },
+            {
+              type: "text",
+              body:
+                "Planned checks include inspecting the assembled board, checking for shorts before power-up, verifying the 3.3 V supply, establishing SWD communication, and testing basic firmware operation before integrating the module with a carrier board.",
+            },
+            {
+              type: "caption",
+              body:
+                "These are planned validation steps, not completed test results.",
             },
           ],
         },
       ],
     },
+  ],
+},
 
     {
   id: "skills",
