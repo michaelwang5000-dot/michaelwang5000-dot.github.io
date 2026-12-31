@@ -127,7 +127,7 @@ export const SITE = {
     },
 
     {
-  id: "Skills",
+  id: "skills",
   nav: "Skills",
   title: "Illustrating",
   type: "custom",
