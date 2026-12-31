@@ -247,6 +247,41 @@ registerSection("custom", (section) => {
 });
 
 /* Add additional registerSection() calls above initialize(). */
+/* Personal combines clickable boxes with the illustration gallery. */
+registerSection("personal", (section) => {
+  const wrapper = createElement("div", "personal-section");
+
+  const boxesRenderer = registry.get("boxes");
+
+  if (typeof boxesRenderer !== "function") {
+    throw new Error("The boxes renderer has not been installed.");
+  }
+
+  wrapper.append(
+    boxesRenderer({
+      ...section,
+      type: "boxes",
+    })
+  );
+
+  if (typeof section.render === "function") {
+    const gallery = section.render({
+      createElement,
+      createLink,
+      createTags,
+    });
+
+    if (!(gallery instanceof Node)) {
+      throw new TypeError(
+        "The Personal gallery must return a DOM Node."
+      );
+    }
+
+    wrapper.append(gallery);
+  }
+
+  return wrapper;
+});
 
 /* ==========================================================
    3. ELEMENTS AND SINGLE CONTROLLER STATE
