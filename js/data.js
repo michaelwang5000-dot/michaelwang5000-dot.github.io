@@ -627,7 +627,7 @@ export const SITE = {
       artworks: [
         {
           title: "Illustration One",
-          image: "assets/illustration-01.png",
+          image: "assets/illustrations/illustration-01.png",
           alt: "Describe what this illustration depicts.",
           year: "",
           medium: "",
@@ -636,7 +636,7 @@ export const SITE = {
         },
         {
           title: "Illustration Two",
-          image: "assets/illustration-02.png",
+          image: "assets/illustrations/illustration-02.png",
           alt: "Describe what this illustration depicts.",
           year: "",
           medium: "",
@@ -645,7 +645,7 @@ export const SITE = {
         },
         {
           title: "Illustration Three",
-          image: "assets/illustration-03.png",
+          image: "assets/illustrations/illustration-03.png",
           alt: "Describe what this illustration depicts.",
           year: "",
           medium: "",
