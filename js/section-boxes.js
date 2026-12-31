@@ -1,6 +1,16 @@
 /* ==========================================================
    FLEXIBLE SUBSECTIONS AND FOCUSED DETAIL PANELS
    ========================================================== */
+let openInspector = null;
+
+export function openArtworkInspector(box, opener) {
+  if (typeof openInspector !== "function") {
+    console.warn("The subsection inspector has not been initialized.");
+    return;
+  }
+
+  openInspector(box, opener);
+}
 
 export function installSectionBoxes(registerSection) {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -498,7 +508,7 @@ export function installSectionBoxes(registerSection) {
       returnFocus.focus({ preventScroll: true });
     }
   }
-
+openInspector = open;
   registerSection("boxes", (section) => {
     const wrapper = element("div", "subsection-grid");
     const grid = element("div", "subsection-grid-inner");
