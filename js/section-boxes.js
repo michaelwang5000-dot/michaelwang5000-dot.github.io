@@ -466,6 +466,12 @@ function fitPanels() {
 
       event.preventDefault();
       endPointer();
+       const highestLayer = Math.max(
+  4,
+  ...panels.map((item) => Number(item.node.style.zIndex) || 4)
+);
+
+node.style.zIndex = String(highestLayer + 1);
 
       drag = {
         panel,
