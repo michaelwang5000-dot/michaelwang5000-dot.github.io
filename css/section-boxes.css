@@ -1,0 +1,426 @@
+/* ==========================================================
+   1. FOLDER SUBSECTION GRID
+   ========================================================== */
+
+.subsection-grid {
+  container-type: inline-size;
+}
+
+.subsection-grid-inner {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 20px;
+}
+
+.subsection-box {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: rgb(26 21 17 / 90%);
+  color: var(--cream);
+}
+
+.subsection-box[data-width="full"] {
+  grid-column: 1 / -1;
+}
+
+.subsection-header {
+  position: relative;
+  padding: 16px 20px;
+  background: var(--accent);
+  color: var(--black);
+
+  /* Original angled header corner. */
+  clip-path: polygon(
+    0 0,
+    calc(100% - 16px) 0,
+    100% 16px,
+    100% 100%,
+    0 100%
+  );
+}
+
+.subsection-title {
+  margin: 0;
+  font-family: "Arial Narrow", "Roboto Condensed", var(--font-body);
+  font-size: clamp(24px, 3vw, 32px);
+  font-stretch: condensed;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.subsection-tag {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+.subsection-content {
+  position: relative;
+  padding: 20px;
+}
+
+.subsection-content > :last-child {
+  margin-bottom: 0;
+}
+
+.subsection-content p,
+.subsection-content li {
+  color: var(--cream);
+}
+
+.subsection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 0 20px 20px;
+}
+
+.subsection-open {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--cream);
+  font: inherit;
+  cursor: pointer;
+}
+
+.subsection-box.has-details {
+  cursor: pointer;
+}
+
+.subsection-box.has-details:hover {
+  border-color: var(--accent);
+}
+
+.subsection-box:focus-visible,
+.subsection-open:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 4px;
+}
+
+/* Small structural crosshair; no generated artwork. */
+.subsection-box::after {
+  content: "+";
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  pointer-events: none;
+}
+
+/* ==========================================================
+   2. CONTENT BLOCKS
+   ========================================================== */
+
+.box-text {
+  margin-bottom: 16px;
+  white-space: pre-line;
+}
+
+.box-image-block {
+  margin: 0 0 18px;
+}
+
+.box-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+.box-image-block[data-size="small"] .box-image {
+  max-width: min(100%, 180px);
+}
+
+.box-image-block[data-size="medium"] .box-image {
+  max-width: min(100%, 320px);
+}
+
+.box-image-block[data-size="large"] .box-image {
+  max-width: min(100%, 540px);
+}
+
+.box-caption {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: rgb(233 169 59 / 7%);
+  color: var(--cream);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.box-image-block .box-caption {
+  margin: 10px 0 0;
+}
+
+/* ==========================================================
+   3. FOCUSED SUBSECTION WORKSPACE
+   ========================================================== */
+
+.box-inspector {
+  position: fixed;
+  inset: 16px;
+  width: auto;
+  max-width: none;
+  height: calc(100dvh - 32px);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cream);
+  overflow: hidden;
+}
+
+.box-inspector::backdrop {
+  background: rgb(0 0 0 / 86%);
+}
+
+.box-inspector-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.box-inspector-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0 16px;
+}
+
+.box-inspector-toolbar p {
+  margin: 0;
+  color: var(--cream);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.box-inspector-close {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent);
+  background: var(--black);
+  color: var(--cream);
+  font: inherit;
+  cursor: pointer;
+}
+
+.box-inspector-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 8px 32px;
+}
+
+.box-inspector-anchor {
+  position: relative;
+  width: min(100%, 620px);
+  margin: 0 auto 64px;
+}
+
+/*
+  A visual copy keeps the selected subsection bright.
+  Its interactive controls are omitted.
+*/
+.box-inspector-anchor .subsection-content {
+  max-height: 220px;
+  overflow: auto;
+}
+
+.box-detail-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: 28px 24px;
+  min-width: 0;
+}
+
+.box-detail-panel {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  grid-column: span 4;
+  border: 1px solid var(--accent);
+  background: rgb(26 21 17 / 94%);
+}
+
+/* Slight offset backplate, without soft shadows. */
+.box-detail-panel::before {
+  content: "";
+  position: absolute;
+  inset: 7px -7px -7px 7px;
+  z-index: -1;
+  border: 1px solid var(--line);
+  background: rgb(11 9 7 / 75%);
+  pointer-events: none;
+}
+
+.box-detail-panel[data-size="small"] {
+  grid-column: span 3;
+}
+
+.box-detail-panel[data-size="medium"] {
+  grid-column: span 4;
+}
+
+.box-detail-panel[data-size="large"] {
+  grid-column: span 6;
+}
+
+.box-detail-panel[data-size="full"] {
+  grid-column: 1 / -1;
+}
+
+.box-detail-header {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.box-detail-header:active {
+  cursor: grabbing;
+}
+
+.box-detail-header:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 4px;
+}
+
+.box-detail-panel.is-dragging {
+  outline: 2px solid var(--cream);
+  outline-offset: 5px;
+}
+
+.box-detail-content {
+  position: relative;
+  padding: 20px;
+  max-height: min(58dvh, 620px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* Faint technical label behind front-panel content. */
+.box-detail-content::before {
+  content: attr(data-reference);
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  color: var(--muted);
+  opacity: 0.14;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.box-detail-content > :last-child {
+  margin-bottom: 0;
+}
+
+/* ==========================================================
+   4. THREE-SEGMENT CONNECTORS
+   ========================================================== */
+
+.box-connector-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.box-connector-segment {
+  position: absolute;
+  height: 1px;
+  transform-origin: left center;
+}
+
+.box-connector-segment > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.box-empty {
+  padding: 20px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+@container (max-width: 560px) {
+  .subsection-grid-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .subsection-box {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .box-detail-panel[data-size="small"],
+  .box-detail-panel[data-size="medium"] {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 600px) {
+  .box-inspector {
+    inset: 8px;
+    height: calc(100dvh - 16px);
+  }
+
+  .box-detail-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .box-detail-panel,
+  .box-detail-panel[data-size] {
+    grid-column: 1 / -1;
+  }
+
+  .box-inspector-toolbar {
+    align-items: flex-start;
+  }
+
+  .box-detail-content {
+    max-height: 60dvh;
+  }
+}
+
+@media (forced-colors: active) {
+  .subsection-box,
+  .box-detail-panel,
+  .box-detail-panel::before,
+  .box-inspector-close {
+    border-color: CanvasText;
+  }
+
+  .subsection-header {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .box-connector-segment > span {
+    background: CanvasText;
+  }
+}
