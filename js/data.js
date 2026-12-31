@@ -1,266 +1,68 @@
 import { openArtworkInspector } from "./section-boxes.js";
+
 /* ==========================================================
-   1. ASSET PATHS
+   ASSETS
 
-   Paths are relative to index.html.
-
-   Supply your own disk and logo images.
-   Missing images leave the disk placeholder / empty logo slot.
-   One disk image can serve both themes.
+   All paths are relative to index.html.
+   Change these filenames to match your uploaded files.
    ========================================================== */
+
 export const assets = {
   diskDark: "assets/FM_Floppy_centered_circle.png",
   diskLight: "assets/FM_Floppy_centered_circle.png",
   logo: "assets/王涛HollowBorderVertical.png",
+
+  headshot: "assets/headshot.jpg",
+  resume: "assets/resume.pdf",
+
+  mcuSchematic: "assets/mcu-schematic.png",
+  ldoSchematic: "assets/ldo-schematic.png",
+  peripheralsSchematic: "assets/peripherals-schematic.png",
+  finalBoard: "assets/final-board.png",
+
+  reverendInsanity: "assets/reverend-insanity.jpg",
+  lordOfTheMysteries: "assets/lord-of-the-mysteries.jpg",
+  falseMemory: "assets/false-memory.jpg",
+  landOfTheLustrous: "assets/land-of-the-lustrous.jpg",
+
+  kanLiu: "assets/kan-liu.jpg",
+  pluviumgrandis: "assets/pluviumgrandis.jpg",
 };
 
 /* ==========================================================
-   CONTENT
-   Enable 3–12 sections.
-   Types: prose, entries, projects, keyvalue, links, custom.
+   SHARED IMAGE HELPER
+   Displays inline images without opening a popup.
    ========================================================== */
 
-export const SITE = {
-  name: "Michael Wang",
+function inlineImage(src, alt, className) {
+  const image = document.createElement("img");
+  image.className = className;
+  image.alt = alt;
+  image.decoding = "async";
+  image.loading = "lazy";
 
-  meta: {
-    title: "Michael Wang | Portfolio",
-    description:
-      "Portfolio",
-  },
+  image.addEventListener("error", () => {
+    const message = document.createElement("p");
+    message.className = "asset-unavailable";
+    message.textContent = "Image unavailable.";
+    image.replaceWith(message);
+  }, { once: true });
 
-  hero: {
-    eyebrow: "Student · Electrical Engineer · Third Rate Artist",
-    role: "",
-    summary:
-      "I'm interested in anything involving designing and creating.",
-    exploreSection: "projects",
-    resumeUrl: "",
-  },
+  image.src = src;
+  return image;
+}
 
-  receiver: {
-    title: "Portfolio receiver",
-    help:
-      "Move the tuner to open its folder.",
-    band: "FM / INDEX",
-    frequencyMin: 88,
-    frequencyMax: 108,
-  },
+/* ==========================================================
+   ILLUSTRATION GALLERY
 
-  sections: [
-    {
-      id: "about",
-      nav: "About",
-      title: "About me",
-      type: "prose",
-      enabled: true,
-      eyebrow: "Introduction",
-      paragraphs: [
-        "I'm a student at the University of Michigan studying Electrical Engineering.",
-        "Outside of class, I enjoy working on personal projects, reading books, watching shows, and illustrating.",
-      ],
-    },
+   Used inside Personal.
+   Clicking artwork opens your existing inspector.
+   ========================================================== */
 
-    {
-      id: "experience",
-      nav: "Experience",
-      title: "Experience",
-      type: "entries",
-      enabled: true,
-      eyebrow: "What I've been doing",
-      entries: [
-        {
-          title: "Your Job Title",
-          organization: "Organization Name",
-          dates: "June 2025 — Present",
-          points: [
-            "Describe something you accomplished in this role.",
-            "Explain how your work helped your team or organization.",
-            "Include measurable results when you have them.",
-          ],
-        },
-        {
-          title: "Student",
-          organization: "University of Michigan",
-          dates: "2024 — 2028",
-          points: [
-            "Studying your major or area of interest.",
-            "Relevant coursework: Course One, Course Two, Course Three.",
-          ],
-        },
-      ],
-    },
-
-{
-  id: "projects",
-  nav: "Projects",
-  title: "MCU Project",
-  type: "boxes",
-  enabled: true,
-  eyebrow: "Things I've built",
-
-  boxes: [
-    {
-      title: "STM32 Through-Hole System-on-Module",
-      label: "EMBEDDED HARDWARE / IN PROGRESS",
-      width: "full",
-
-      content: [
-        {
-          type: "text",
-          body:
-            "I'm designing a modular STM32F401-based microcontroller board in Altium Designer. The goal is to separate the core microcontroller circuitry from application-specific hardware, allowing the same module to be used with two planned carrier boards.",
-        },
-        {
-          type: "text",
-          body:
-            "The module includes external flash, an 8 MHz crystal, a 3.3 V regulator, and an SWD interface for programming and debugging. My work has included developing the schematics, building a component library, and working through the PCB layout.",
-        },
-        {
-          type: "text",
-          body:
-            "The design originally used castellated edges, but evolved into a through-hole system-on-module. Parts have been ordered, and physical validation is the next step. Firmware bring-up in C++ will follow as the hardware is checked.",
-        },
-        {
-          type: "caption",
-          body:
-            "STM32F401 / Altium Designer / Through-hole SOM / Parts ordered / Physical validation pending",
-        },
-      ],
-
-      details: [
-        {
-          title: "Architecture",
-          label: "SYSTEM DESIGN",
-          size: "large",
-
-          content: [
-            {
-              type: "text",
-              body:
-                "The project separates the reusable MCU core from its carrier boards. The module contains the microcontroller and supporting circuitry, while the planned carriers provide the connections and hardware needed for different applications.",
-            },
-            {
-              type: "text",
-              body:
-                "Core circuitry includes an STM32F401, external flash, an 8 MHz crystal, a 3.3 V regulator, and SWD programming and debugging access.",
-            },
-            {
-              type: "caption",
-              body:
-                "A reusable core module with two planned carrier boards.",
-            },
-          ],
-        },
-
-        {
-          title: "Design Evolution",
-          label: "PCB / INTERFACE",
-          size: "medium",
-
-          content: [
-            {
-              type: "text",
-              body:
-                "The initial concept used castellated edges to connect the core module to its carrier. The current design instead uses a through-hole interface.",
-            },
-            {
-              type: "text",
-              body:
-                "The design process has involved schematic development, component-library work, and PCB layout in Altium Designer.",
-            },
-            {
-              type: "caption",
-              body:
-                "Castellated concept → Through-hole system-on-module",
-            },
-          ],
-        },
-
-        {
-          title: "Validation and Bring-Up",
-          label: "NEXT STEPS",
-          size: "medium",
-
-          content: [
-            {
-              type: "text",
-              body:
-                "Parts have been ordered. Physical validation will begin once the hardware is available.",
-            },
-            {
-              type: "text",
-              body:
-                "Planned checks include inspecting the assembled board, checking for shorts before power-up, verifying the 3.3 V supply, establishing SWD communication, and testing basic firmware operation before integrating the module with a carrier board.",
-            },
-            {
-              type: "caption",
-              body:
-                "These are planned validation steps, not completed test results.",
-            },
-          ],
-        },
-      ],
-    },
-  ],
-},
-
-    {
-  id: "skills",
-  nav: "Skills",
-  title: "Illustrating",
-  type: "custom",
-  enabled: true,
-  eyebrow: "Things I've drawn",
-  description:
-    "A growing collection of illustrations, sketches, and visual experiments.",
-
-  /*
-    Add one entry per artwork.
-    Paths are relative to index.html.
-
-    Replace these example entries with your own information.
-    Set year and medium to empty strings if you don't need them.
-  */
-  artworks: [
-    {
-      title: "Illustration One",
-      image: "assets/illustrations/illustration-01.png",
-      alt: "Describe what this illustration depicts.",
-      year: "",
-      medium: "",
-      description: "",
-    },
-    {
-      title: "Illustration Two",
-      image: "assets/illustrations/illustration-02.png",
-      alt: "Describe what this illustration depicts.",
-      year: "",
-      medium: "",
-      description: "",
-    },
-    {
-      title: "Illustration Three",
-      image: "assets/illustrations/illustration-03.png",
-      alt: "Describe what this illustration depicts.",
-      year: "",
-      medium: "",
-      description: "",
-    },
-  ],
-
-  /*
-    The existing custom renderer calls this function.
-    Every artwork entry automatically becomes a gallery card.
-  */
-render({ createElement }) {
+function renderIllustrations(artworks, createElement) {
   const gallery = createElement("div", "illustration-gallery");
 
-  const artworks = Array.isArray(this.artworks)
-    ? this.artworks
-    : [];
-
-  if (!artworks.length) {
+  if (!Array.isArray(artworks) || !artworks.length) {
     gallery.append(
       createElement(
         "p",
@@ -285,63 +87,26 @@ render({ createElement }) {
     button.setAttribute("aria-haspopup", "dialog");
     button.setAttribute("aria-label", `Inspect ${title}`);
 
-    const image = document.createElement("img");
-    image.className = "illustration-image";
-    image.alt = artwork.alt || title;
-    image.loading = "lazy";
-    image.decoding = "async";
-
-    image.addEventListener("error", () => {
-      image.replaceWith(
-        createElement(
-          "span",
-          "illustration-missing",
-          "Image unavailable"
-        )
-      );
-    }, { once: true });
-
-    /*
-      Accept only HTTP(S) image URLs, including relative asset paths.
-    */
-    try {
-      if (!artwork.image) {
-        throw new Error("Missing artwork image path.");
-      }
-
-      const url = new URL(artwork.image, document.baseURI);
-
-      if (!["http:", "https:"].includes(url.protocol)) {
-        throw new Error("Unsupported artwork image URL.");
-      }
-
-      image.src = url.href;
-      button.append(image);
-    } catch {
-      button.append(
-        createElement(
-          "span",
-          "illustration-missing",
-          "Add a valid artwork image path."
-        )
-      );
-    }
+    button.append(
+      inlineImage(
+        artwork.image,
+        artwork.alt || title,
+        "illustration-image"
+      )
+    );
 
     button.addEventListener("click", () => {
       const metadata = [artwork.year, artwork.medium]
         .filter(Boolean)
         .join(" / ");
 
-      /*
-        Existing artwork entries work without any new properties.
-        An optional details array overrides this default panel.
-      */
       const defaultContent = [
         {
           type: "image",
-          src: artwork.image,
+          src: artwork.fullImage || artwork.image,
           alt: artwork.alt || title,
           size: "full",
+          caption: artwork.caption || "",
         },
       ];
 
@@ -376,19 +141,7 @@ render({ createElement }) {
           title,
           label: metadata || "ILLUSTRATION",
           width: "full",
-          content: artwork.description
-            ? [
-                {
-                  type: "text",
-                  body: artwork.description,
-                },
-              ]
-            : [
-                {
-                  type: "caption",
-                  body: "Artwork detail",
-                },
-              ],
+          content: [],
           details,
         },
         button
@@ -445,86 +198,521 @@ render({ createElement }) {
   });
 
   return gallery;
-},
-},
+}
+
+/* ==========================================================
+   SITE CONTENT
+   ========================================================== */
+
+export const SITE = {
+  name: "Michael Wang",
+
+  meta: {
+    title: "Michael Wang | Portfolio",
+    description:
+      "Michael Wang's portfolio: electrical engineering, hardware projects, illustration, and personal interests.",
+  },
+
+  hero: {
+    eyebrow: "Student · Electrical Engineer · Third Rate Artist",
+    role: "",
+    summary:
+      "I'm interested in anything involving designing and creating.",
+    exploreSection: "projects",
+    resumeUrl: assets.resume,
+  },
+
+  receiver: {
+    title: "Portfolio receiver",
+    help: "",
+    band: "FM / INDEX",
+    frequencyMin: 88,
+    frequencyMax: 108,
+  },
+
+  sections: [
+    /* ======================================================
+       ABOUT
+       One panel with an inline headshot.
+       ====================================================== */
 
     {
-       
-  id: "personal",
-  nav: "Personal",
-  title: "Personal",
-  type: "prose",
-  enabled: true,
-  eyebrow: "Outside engineering",
-  paragraphs: [
-    "Outside of class, I enjoy reading books, watching shows, and illustrating.",
-    "This is a space for personal interests, things I'm exploring, and projects that don't fit neatly into my engineering work.",
-  ],
-},
+      id: "about",
+      nav: "About",
+      title: "About me",
+      type: "custom",
+      enabled: true,
+      eyebrow: "Introduction",
 
-{
-  id: "contact",
-  nav: "Contact",
-  title: "Get in touch",
-  type: "links",
-  enabled: true,
-  eyebrow: "Let's connect",
-  message:
-    "Interested in collaborating or chatting about my work? I'd love to hear from you.",
-  links: [
-    {
-      label: "Email me",
-      url: "mailto:you@example.com",
-      primary: true,
-    },
-    {
-      label: "GitHub",
-      url: "https://github.com/YOURUSERNAME",
-    },
-    {
-      label: "LinkedIn",
-      url: "https://www.linkedin.com/in/YOURPROFILE/",
-    },
-  ],
-},
-
-    {
-      id: "notes",
-      nav: "Notes",
-      title: "Field notes",
-      type: "prose",
-      enabled: false,
-      eyebrow: "Ideas in progress",
       paragraphs: [
-        "A place for short observations, things I'm learning, and future projects.",
+        "I am Michael Wang.",
+        "I'm a freshman student at the University of Michigan, studying Electrical Engineering.",
+        "I enjoy working on personal projects, reading books, watching shows, and illustrating.",
+        "On the side, I lift and occasionally boulder.",
+      ],
+
+      headshot: assets.headshot,
+
+      render({ createElement }) {
+        const card = createElement("article", "card about-panel");
+
+        this.paragraphs.forEach((paragraph) => {
+          card.append(createElement("p", "", paragraph));
+        });
+
+        const figure = createElement("figure", "headshot-figure");
+
+        figure.append(
+          inlineImage(
+            this.headshot,
+            "Michael Wang",
+            "headshot-image"
+          )
+        );
+
+        card.append(figure);
+        return card;
+      },
+    },
+
+    /* ======================================================
+       EXPERIENCE
+       Scrollable embedded résumé with an external fallback.
+       ====================================================== */
+
+    {
+      id: "experience",
+      nav: "Experience",
+      title: "Experience",
+      type: "custom",
+      enabled: true,
+      eyebrow: "Résumé",
+      resume: assets.resume,
+
+      render({ createElement, createLink }) {
+        const wrapper = createElement("div", "resume-panel");
+        const actions = createElement("div", "resume-actions");
+
+        const link = createLink(
+          {
+            label: "Open résumé (PDF)",
+            url: this.resume,
+            newTab: true,
+          },
+          "button"
+        );
+
+        if (link) {
+          link.setAttribute(
+            "aria-label",
+            "Open résumé PDF in a new tab"
+          );
+          actions.append(link);
+        }
+
+        const iframe = document.createElement("iframe");
+        iframe.className = "resume-viewer";
+        iframe.title = "Michael Wang's résumé";
+        iframe.src = this.resume;
+
+        const fallback = createElement(
+          "p",
+          "resume-fallback",
+          "If the PDF does not display on your device, use Open résumé above."
+        );
+
+        wrapper.append(actions, iframe, fallback);
+        return wrapper;
+      },
+    },
+
+    /* ======================================================
+       PROJECTS
+       One full-width clickable MCU subsection.
+       ====================================================== */
+
+    {
+      id: "projects",
+      nav: "Projects",
+      title: "Projects",
+      type: "boxes",
+      enabled: true,
+      eyebrow: "Things I've built",
+
+      boxes: [
+        {
+          title: "STM32 Through Hole System On Module",
+          label: "EMBEDDED HARDWARE / IN PROGRESS",
+          width: "full",
+
+          content: [
+            {
+              type: "text",
+              body:
+                "I'm designing an STM32 microcontroller board in Altium Designer that can be soldered onto a carrier board using through-hole connections.",
+            },
+            {
+              type: "text",
+              body:
+                "The module includes a low-dropout voltage regulator, a crystal resonator, a programming connector, and supporting resistors, capacitors, and an LED.",
+            },
+            {
+              type: "text",
+              body:
+                "The design originally used castellated edges, but changed to a through-hole interface for cost effectiveness.",
+            },
+          ],
+
+          details: [
+            {
+              title: "MCU Schematic",
+              size: "large",
+              content: [
+                {
+                  type: "image",
+                  src: assets.mcuSchematic,
+                  alt: "Schematic of the STM32 microcontroller circuitry.",
+                  size: "full",
+                  caption: "MCU schematic.",
+                },
+              ],
+            },
+
+            {
+              title: "LDO Schematic",
+              size: "medium",
+              content: [
+                {
+                  type: "image",
+                  src: assets.ldoSchematic,
+                  alt: "Schematic of the module's low-dropout voltage regulator.",
+                  size: "full",
+                  caption: "Low-dropout voltage regulator schematic.",
+                },
+              ],
+            },
+
+            {
+              title: "Peripherals Schematic",
+              size: "large",
+              content: [
+                {
+                  type: "image",
+                  src: assets.peripheralsSchematic,
+                  alt: "Schematic of the module's supporting peripheral circuitry.",
+                  size: "full",
+                  caption: "Peripherals schematic.",
+                },
+              ],
+            },
+
+            {
+              title: "Final board",
+              size: "large",
+              content: [
+                {
+                  type: "image",
+                  src: assets.finalBoard,
+                  alt: "Final board design of the STM32 through-hole system-on-module.",
+                  size: "full",
+                  caption: "Final board.",
+                },
+              ],
+            },
+
+            {
+              title: "Project notes",
+              size: "medium",
+              content: [
+                {
+                  type: "text",
+                  body: "More project notes will be added here.",
+                },
+              ],
+            },
+          ],
+        },
       ],
     },
 
-    /*
-      COPY-PASTE TEMPLATE
+    /* ======================================================
+       SKILLS
+       One full-width subsection.
 
-      {
-        id: "new-section",
-        nav: "New section",
-        title: "My new section",
-        type: "prose",
-        enabled: true,
-        eyebrow: "A short introduction",
-        paragraphs: [
-          "Your first paragraph.",
-          "Your second paragraph.",
-        ],
+       Add detail panels to details: [] when you have images.
+       ====================================================== */
+
+    {
+      id: "skills",
+      nav: "Skills",
+      title: "Skills",
+      type: "boxes",
+      enabled: true,
+      eyebrow: "My toolkit",
+
+      boxes: [
+        {
+          title: "Abilities",
+          label: "HARDWARE / SOFTWARE / COLLABORATION",
+          width: "full",
+
+          content: [
+            {
+              type: "text",
+              body:
+                "Hardware: Altium Designer, schematic design, PCB layout and routing, and component-library development.",
+            },
+            {
+              type: "text",
+              body:
+                "Programming and web: C++ coursework, HTML, CSS, and JavaScript.",
+            },
+            {
+              type: "text",
+              body:
+                "Tools and collaboration: Visual Studio Code, GitHub, Altium 365, Slack, and Notion.",
+            },
+          ],
+
+          /*
+            Add image/text panels here later.
+            Without details, this remains an ordinary subsection.
+          */
+          details: [],
+        },
+      ],
+    },
+
+    /* ======================================================
+       PERSONAL
+       Clickable interest boxes followed by the artwork gallery.
+       ====================================================== */
+
+    {
+      id: "personal",
+      nav: "Personal",
+      title: "Personal",
+      type: "personal",
+      enabled: true,
+      eyebrow: "Outside engineering",
+
+      boxes: [
+        {
+          title: "Favorite Media",
+          label: "BOOKS / STORIES / INSPIRATION",
+          width: "full",
+
+          content: [
+            {
+              type: "text",
+              body:
+                "A selection of stories and media I enjoy.",
+            },
+          ],
+
+          details: [
+            {
+              title: "Reverend Insanity",
+              size: "medium",
+              content: [
+                {
+                  type: "image",
+                  src: assets.reverendInsanity,
+                  alt: "Image associated with Reverend Insanity.",
+                  size: "full",
+                  caption:
+                    "heaven would never seal all of one’s paths! There was no absolutely desperate situation in this world, there were only people who despair.",
+                },
+              ],
+            },
+
+            {
+              title: "Lord of the Mysteries",
+              size: "medium",
+              content: [
+                {
+                  type: "image",
+                  src: assets.lordOfTheMysteries,
+                  alt: "Image associated with Lord of the Mysteries.",
+                  size: "full",
+                  caption:
+                    "I wont lose too much, just myself.",
+                },
+              ],
+            },
+
+            {
+              title: "False Memory",
+              size: "medium",
+              content: [
+                {
+                  type: "image",
+                  src: assets.falseMemory,
+                  alt: "Image associated with False Memory.",
+                  size: "full",
+                  caption:
+                    "Stop wasting your life on concepts like good and bad, right and wrong; go and create the ending you desire.",
+                },
+              ],
+            },
+
+            {
+              title: "Land of the Lustrous",
+              size: "medium",
+              content: [
+                {
+                  type: "image",
+                  src: assets.landOfTheLustrous,
+                  alt: "Image associated with Land of the Lustrous.",
+                  size: "full",
+                  caption:
+                    "I can only do the things I can do. - Because you only try things you can do",
+                },
+              ],
+            },
+          ],
+        },
+
+        {
+          title: "Art Inspirations",
+          label: "ARTISTS",
+          width: "full",
+
+          content: [
+            {
+              type: "text",
+              body:
+                "Artists whose work inspires my illustrations.",
+            },
+          ],
+
+          details: [
+            {
+              title: "Kan Liu (Artof666k)",
+              size: "large",
+              content: [
+                {
+                  type: "image",
+                  src: assets.kanLiu,
+                  alt: "Artwork by Kan Liu, also known as Artof666k.",
+                  size: "full",
+                  caption: "Kan Liu (Artof666k)",
+                },
+              ],
+            },
+
+            {
+              title: "Pluviumgrandis",
+              size: "large",
+              content: [
+                {
+                  type: "image",
+                  src: assets.pluviumgrandis,
+                  alt: "Artwork by Pluviumgrandis.",
+                  size: "full",
+                  caption: "Pluviumgrandis",
+                },
+              ],
+            },
+          ],
+        },
+      ],
+
+      illustrationTitle: "Illustrations",
+
+      /*
+        These now live under Personal, not Skills.
+        All image files are directly inside assets.
+      */
+      artworks: [
+        {
+          title: "Illustration One",
+          image: "assets/illustration-01.png",
+          alt: "Describe what this illustration depicts.",
+          year: "",
+          medium: "",
+          description: "",
+          caption: "",
+        },
+        {
+          title: "Illustration Two",
+          image: "assets/illustration-02.png",
+          alt: "Describe what this illustration depicts.",
+          year: "",
+          medium: "",
+          description: "",
+          caption: "",
+        },
+        {
+          title: "Illustration Three",
+          image: "assets/illustration-03.png",
+          alt: "Describe what this illustration depicts.",
+          year: "",
+          medium: "",
+          description: "",
+          caption: "",
+        },
+      ],
+
+      render({ createElement }) {
+        const wrapper = createElement(
+          "section",
+          "personal-illustrations"
+        );
+
+        const title = createElement(
+          "h3",
+          "personal-illustrations-title",
+          this.illustrationTitle
+        );
+
+        wrapper.append(
+          title,
+          renderIllustrations(this.artworks, createElement)
+        );
+
+        return wrapper;
       },
-    */
+    },
+
+    /* ======================================================
+       CONTACT
+       GitHub omitted until you want to add it.
+       ====================================================== */
+
+    {
+      id: "contact",
+      nav: "Contact",
+      title: "Contact",
+      type: "links",
+      enabled: true,
+      eyebrow: "Let's connect",
+
+      message:
+        "Interested in collaborating or chatting about my work? I'd love to hear from you.",
+
+      links: [
+        {
+          label: "Email me",
+          url: "mailto:michaelwang5000@gmail.com",
+          primary: true,
+        },
+        {
+          label: "LinkedIn",
+          url:
+            "https://www.linkedin.com/in/michael-wang-80622242a",
+        },
+      ],
+    },
   ],
 
   folder: {
     closeAction: "Tuck away",
     returnButton: "Return to tuner",
-    footerLabel: "Portfolio / Section file",
+    footerLabel: "Section file",
   },
 
   footer: {
-    backToTop: "Back to top ↑",
+    backToTop: "",
   },
 };
