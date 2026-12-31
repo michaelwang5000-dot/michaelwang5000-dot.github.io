@@ -796,43 +796,102 @@ function placeBracket() {
 }
 
 function animateInstrumentFrame() {
-  if (reducedMotion.matches) return;
+  /*
+    Cancel only the previous instrument-frame animations.
+    Do not interrupt the floppy or folder transition.
+  */
+  if (!animateInstrumentFrame.running) {
+    animateInstrumentFrame.running = new Set();
+  }
 
-  const delay = duration("--duration-stagger");
-  const time = duration("--duration-frame");
+  const running = animateInstrumentFrame.running;
 
-  UI.bracket.querySelectorAll(".bracket-edge").forEach((edge, index) => {
-    const vertical = edge.classList.contains("bracket-left") ||
-      edge.classList.contains("bracket-right");
-
-    animate(
-      edge,
-      [
-        { transform: vertical ? "scaleY(0)" : "scaleX(0)" },
-        { transform: vertical ? "scaleY(1)" : "scaleX(1)" },
-      ],
-      { duration: time, delay: (index % 3) * delay }
-    );
-  });
-
-  document.querySelectorAll(".leader span").forEach((line, index) => {
-    animate(
-      line,
-      [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
-      { duration: time, delay: (index + 1) * delay }
-    );
-  });
+  running.forEach((animation) => animation.cancel());
+  running.clear();
 
   const first = document.querySelector(".leader-one");
   const second = document.querySelector(".leader-two");
 
   if (first) {
-     first.style.width = `${34 + (state.preview % 3) * 8}%`;
-   }
-   
-   if (second) {
-     second.style.left = `${8 + (state.preview % 4) * 4}%`;
-   }
+    first.style.width = `${34 + (state.preview % 3) * 8}%`;
+  }
+
+  if (second) {
+    second.style.left = `${8 + (state.preview % 4) * 4}%`;
+  }
+
+  if (reducedMotion.matches) {
+    return;
+  }
+
+  function smoothAnimation(element, frames, time, delay = 0) {
+    if (!element || typeof element.animate !== "function") {
+      return;
+    }
+
+    /*
+      Deliberately bypass instrumentSequence:
+      these lines should have no terminal jitter or flicker.
+    */
+    const animation = element.animate(frames, {
+      duration: time,
+      delay,
+      easing: "cubic-bezier(.16,1,.3,1)",
+      fill: "both",
+    });
+
+    running.add(animation);
+
+    // Preserve cancellation through the main controller.
+    state.animations.add(animation);
+
+    function cleanup() {
+      running.delete(animation);
+      state.animations.delete(animation);
+      animation.cancel();
+    }
+
+    animation.finished.then(cleanup).catch(() => {
+      running.delete(animation);
+      state.animations.delete(animation);
+    });
+  }
+
+  UI.bracket.querySelectorAll(".bracket-edge").forEach(
+    (edge, index) => {
+      const vertical =
+        edge.classList.contains("bracket-left") ||
+        edge.classList.contains("bracket-right");
+
+      smoothAnimation(
+        edge,
+        [
+          {
+            transform: vertical ? "scaleY(0)" : "scaleX(0)",
+          },
+          {
+            transform: vertical ? "scaleY(1)" : "scaleX(1)",
+          },
+        ],
+        300,
+        index * 20
+      );
+    }
+  );
+
+  document.querySelectorAll(".leader span").forEach(
+    (line, index) => {
+      smoothAnimation(
+        line,
+        [
+          { transform: "scaleX(0)" },
+          { transform: "scaleX(1)" },
+        ],
+        480,
+        index * 45
+      );
+    }
+  );
 }
 
 function preview(position, snap = false) {
