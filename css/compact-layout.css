@@ -305,3 +305,23 @@ h1 {
     display: none;
   }
 }
+/* Restore margin instruments where there is desktop space. */
+@media (min-width: 1250px) {
+  .margin-instruments {
+    display: block;
+  }
+}
+
+/* Keep narrower layouts clear and readable. */
+@media (max-width: 1249px) {
+  .margin-instruments {
+    display: none;
+  }
+}
+
+/* Preserve high-contrast accessibility behavior. */
+@media (forced-colors: active) {
+  .margin-instruments {
+    display: none;
+  }
+}
