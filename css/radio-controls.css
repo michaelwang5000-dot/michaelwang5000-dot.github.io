@@ -139,3 +139,21 @@
     background: Highlight;
   }
 }
+
+/* Decorative dial: no grab cursor or pointer interaction. */
+.radio-knob-decorative {
+  cursor: default;
+  pointer-events: none;
+  touch-action: auto;
+}
+
+/* Smoothly follow changes to the slider position. */
+.radio-knob-decorative .radio-knob-pointer {
+  transition: transform 100ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radio-knob-decorative .radio-knob-pointer {
+    transition: none;
+  }
+}
