@@ -637,3 +637,18 @@
     background: CanvasText;
   }
 }
+/* Translucent panel surface; content stays fully opaque. */
+.inspector-panel {
+  background: rgb(26 21 17 / 78%);
+}
+
+/* Slightly stronger background behind the drag/title bar. */
+.inspector-drag-grip {
+  background: rgb(26 21 17 / 88%);
+}
+
+/* Let the translucent panel surface show through. */
+.inspector-panel-header,
+.inspector-panel-body {
+  background: transparent;
+}
