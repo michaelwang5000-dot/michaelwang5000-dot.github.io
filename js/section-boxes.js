@@ -290,59 +290,138 @@ export function installSectionBoxes(registerSection) {
     Reserve the clicked subsection's location.
     Place new boxes to its left where possible, otherwise below.
   */
-  function arrangePanels() {
-    const placed = [];
-    const reserved = {
-      x: sourceBounds.left,
-      y: sourceBounds.top,
-      width: sourceBounds.width,
-      height: sourceBounds.height,
-    };
+function arrangePanels() {
+  if (!panels.length) return;
 
-    panels.forEach((panel) => {
-      panel.x = 16;
-      panel.y = Math.max(64, sourceBounds.top);
+  const viewport = dialog.getBoundingClientRect();
+  const width = viewport.width;
+  const height = viewport.height;
 
-      let attempts = 0;
+  const padding = 16;
+  const gap = 14;
+  const top = 72;
+  const availableHeight = Math.max(180, height - top - padding);
 
-      while (
-        overlaps(panel, reserved) ||
-        placed.some((other) => overlaps(panel, other))
-      ) {
-        panel.y += 24;
-        attempts += 1;
-        if (attempts > 1500) break;
-      }
+  /*
+    Prefer the space left of the clicked subsection.
+    If it is too narrow, use the whole inspector and allow
+    panels to overlap the highlighted source card.
+  */
+  const leftSpace = sourceBounds.left - padding * 2;
 
-      positionPanel(panel);
-      placed.push(panel);
-    });
+  const availableWidth = leftSpace >= Math.min(560, width * 0.45)
+    ? leftSpace
+    : width - padding * 2;
 
-    updateCanvas();
-  }
+  /*
+    Choose a compact grid based on the available screen shape.
+    No collision loop and no growing vertical stack.
+  */
+  const columns = Math.min(
+    panels.length,
+    Math.max(
+      1,
+      Math.round(
+        Math.sqrt(
+          panels.length * availableWidth / availableHeight
+        )
+      )
+    )
+  );
 
-  function updateCanvas() {
-    const bottom = Math.max(
-      innerHeight,
-      sourceBounds.top + sourceBounds.height + 32,
-      ...panels.map((panel) => panel.y + panel.height + 32)
+  const rows = Math.ceil(panels.length / columns);
+
+  const cellWidth =
+    (availableWidth - gap * (columns - 1)) / columns;
+
+  const cellHeight =
+    (availableHeight - gap * (rows - 1)) / rows;
+
+  panels.forEach((panel, index) => {
+    const column = index % columns;
+    const row = Math.floor(index / columns);
+
+    /*
+      Minimum sizes can overlap neighboring cells on small screens,
+      rather than creating a large scrollable canvas.
+    */
+    panel.width = Math.min(
+      width - padding * 2,
+      Math.max(200, cellWidth)
     );
 
-    canvas.style.height = `${bottom}px`;
-  }
+    panel.height = Math.min(
+      availableHeight,
+      Math.max(180, cellHeight)
+    );
 
-  function fitPanels() {
-    panels.forEach((panel) => {
-      panel.width = Math.min(panel.width, viewportWidth() - 32);
-      panel.x = Math.max(
-        16,
-        Math.min(panel.x, viewportWidth() - panel.width - 16)
-      );
-      positionPanel(panel);
-    });
+    panel.x = Math.max(
+      padding,
+      Math.min(
+        padding + column * (cellWidth + gap),
+        width - panel.width - padding
+      )
+    );
 
-    updateCanvas();
-  }
+    panel.y = Math.max(
+      top,
+      Math.min(
+        top + row * (cellHeight + gap),
+        height - panel.height - padding
+      )
+    );
+
+    panel.node.style.zIndex = String(4 + index);
+
+    positionPanel(panel);
+  });
+
+  updateCanvas();
+}
+
+function updateCanvas() {
+  canvas.style.height = "100%";
+  canvas.style.width = "100%";
+
+  scroll.scrollTop = 0;
+  scroll.scrollLeft = 0;
+}
+
+function fitPanels() {
+  const viewport = dialog.getBoundingClientRect();
+
+  panels.forEach((panel) => {
+    panel.width = Math.min(
+      panel.width,
+      Math.max(200, viewport.width - 32)
+    );
+
+    panel.height = Math.min(
+      panel.height,
+      Math.max(180, viewport.height - 88)
+    );
+
+    panel.x = Math.max(
+      16,
+      Math.min(
+        panel.x,
+        viewport.width - panel.width - 16
+      )
+    );
+
+    panel.y = Math.max(
+      64,
+      Math.min(
+        panel.y,
+        viewport.height - panel.height - 16
+      )
+    );
+
+    positionPanel(panel);
+  });
+
+  updateCanvas();
+}
 
   function makePanel(detail, index) {
     const node = element("article", "inspector-panel");
@@ -440,9 +519,8 @@ export function installSectionBoxes(registerSection) {
         panel.height = Math.max(180, panel.height + dy);
       }
 
-      positionPanel(panel);
-      updateCanvas();
-      scheduleLines();
+ fitPanels();
+scheduleLines();
     }
 
     grip.addEventListener("keydown", (event) => keyboard(event, "move"));
@@ -452,33 +530,53 @@ export function installSectionBoxes(registerSection) {
     return panel;
   }
 
-  function pointerMove(event) {
-    if (!drag || event.pointerId !== drag.pointerId) return;
+ function pointerMove(event) {
+  if (!drag || event.pointerId !== drag.pointerId) return;
 
-    const dx = event.clientX - drag.startX;
-    const dy = event.clientY - drag.startY;
-    const panel = drag.panel;
+  const dx = event.clientX - drag.startX;
+  const dy = event.clientY - drag.startY;
 
-    if (drag.mode === "move") {
-      panel.x = Math.max(
-        16,
-        Math.min(drag.x + dx, viewportWidth() - panel.width - 16)
-      );
+  const panel = drag.panel;
+  const viewport = dialog.getBoundingClientRect();
 
-      panel.y = Math.max(16, drag.y + dy);
-    } else {
-      panel.width = Math.max(
-        200,
-        Math.min(drag.width + dx, viewportWidth() - panel.x - 16)
-      );
+  if (drag.mode === "move") {
+    panel.x = Math.max(
+      16,
+      Math.min(
+        drag.x + dx,
+        viewport.width - panel.width - 16
+      )
+    );
 
-      panel.height = Math.max(180, drag.height + dy);
-    }
+    panel.y = Math.max(
+      64,
+      Math.min(
+        drag.y + dy,
+        viewport.height - panel.height - 16
+      )
+    );
+  } else {
+    panel.width = Math.max(
+      200,
+      Math.min(
+        drag.width + dx,
+        viewport.width - panel.x - 16
+      )
+    );
 
-    positionPanel(panel);
-    updateCanvas();
-    scheduleLines();
+    panel.height = Math.max(
+      180,
+      Math.min(
+        drag.height + dy,
+        viewport.height - panel.y - 16
+      )
+    );
   }
+
+  positionPanel(panel);
+  updateCanvas();
+  scheduleLines();
+}
 
   function endPointer() {
     if (!drag) return;
