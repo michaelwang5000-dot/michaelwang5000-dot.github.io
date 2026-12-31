@@ -449,6 +449,18 @@ render({ createElement }) {
 },
 
     {
+       {
+  id: "personal",
+  nav: "Personal",
+  title: "Personal",
+  type: "prose",
+  enabled: true,
+  eyebrow: "Outside engineering",
+  paragraphs: [
+    "Outside of class, I enjoy reading books, watching shows, and illustrating.",
+    "This is a space for personal interests, things I'm exploring, and projects that don't fit neatly into my engineering work.",
+  ],
+},
       id: "contact",
       nav: "Contact",
       title: "Get in touch",
