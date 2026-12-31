@@ -449,7 +449,7 @@ render({ createElement }) {
 },
 
     {
-       {
+       
   id: "personal",
   nav: "Personal",
   title: "Personal",
