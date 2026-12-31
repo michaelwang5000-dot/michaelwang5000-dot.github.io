@@ -1,3 +1,4 @@
+import { openArtworkInspector } from "./section-boxes.js";
 /* ==========================================================
    1. ASSET PATHS
 
@@ -7,7 +8,7 @@
    Missing images leave the disk placeholder / empty logo slot.
    One disk image can serve both themes.
    ========================================================== */
-
+import { openArtworkInspector } from "./section-boxes.js";
 export const assets = {
   diskDark: "assets/FM_Floppy_centered_circle.png",
   diskLight: "assets/FM_Floppy_centered_circle.png",
@@ -174,138 +175,199 @@ export const SITE = {
     The existing custom renderer calls this function.
     Every artwork entry automatically becomes a gallery card.
   */
-  render({ createElement, createLink }) {
-    const gallery = createElement("div", "illustration-gallery");
+render({ createElement }) {
+  const gallery = createElement("div", "illustration-gallery");
 
-    const artworks = Array.isArray(this.artworks)
-      ? this.artworks
-      : [];
+  const artworks = Array.isArray(this.artworks)
+    ? this.artworks
+    : [];
 
-    if (artworks.length === 0) {
-      gallery.append(
+  if (!artworks.length) {
+    gallery.append(
+      createElement(
+        "p",
+        "illustration-empty",
+        "New illustrations will be added here."
+      )
+    );
+
+    return gallery;
+  }
+
+  artworks.forEach((artwork, index) => {
+    const title = artwork.title || "Untitled";
+    const figure = createElement("figure", "illustration-card");
+
+    const button = createElement(
+      "button",
+      "illustration-image-link illustration-open-button"
+    );
+
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-label", `Inspect ${title}`);
+
+    const image = document.createElement("img");
+    image.className = "illustration-image";
+    image.alt = artwork.alt || title;
+    image.loading = "lazy";
+    image.decoding = "async";
+
+    image.addEventListener("error", () => {
+      image.replaceWith(
         createElement(
-          "p",
-          "illustration-empty",
-          "New illustrations will be added here."
+          "span",
+          "illustration-missing",
+          "Image unavailable"
         )
       );
+    }, { once: true });
 
-      return gallery;
-    }
-
-    artworks.forEach((artwork, index) => {
-      const figure = createElement("figure", "illustration-card");
-
-      /*
-        Open the original image in a new tab.
-        Uses the existing safe link helper.
-      */
-      const link = createLink(
-        {
-          label: "",
-          url: artwork.image,
-          newTab: true,
-        },
-        "illustration-image-link"
-      );
-
-      if (link) {
-        link.setAttribute(
-          "aria-label",
-          `View ${artwork.title || "illustration"} at full size (opens in a new tab)`
-        );
-
-        const image = document.createElement("img");
-
-        image.className = "illustration-image";
-        image.alt = artwork.alt || artwork.title || "Illustration";
-        image.loading = "lazy";
-        image.decoding = "async";
-
-        image.addEventListener("error", () => {
-          /*
-            Replace a broken image with a readable message.
-            Keep the caption so the page remains understandable.
-          */
-          link.replaceWith(
-            createElement(
-              "div",
-              "illustration-missing",
-              "Image unavailable"
-            )
-          );
-        }, { once: true });
-
-        // Use the validated URL from createLink.
-        image.src = link.href;
-
-        link.append(image);
-        figure.append(link);
-      } else {
-        figure.append(
-          createElement(
-            "div",
-            "illustration-missing",
-            "Add an image path for this artwork."
-          )
-        );
+    /*
+      Accept only HTTP(S) image URLs, including relative asset paths.
+    */
+    try {
+      if (!artwork.image) {
+        throw new Error("Missing artwork image path.");
       }
 
-      const caption = createElement(
-        "figcaption",
-        "illustration-caption"
-      );
+      const url = new URL(artwork.image, document.baseURI);
 
-      const heading = createElement(
-        "div",
-        "illustration-caption-heading"
-      );
+      if (!["http:", "https:"].includes(url.protocol)) {
+        throw new Error("Unsupported artwork image URL.");
+      }
 
-      const number = createElement(
-        "span",
-        "illustration-number",
-        String(index + 1).padStart(2, "0")
-      );
-
-      number.setAttribute("aria-hidden", "true");
-
-      heading.append(
-        number,
+      image.src = url.href;
+      button.append(image);
+    } catch {
+      button.append(
         createElement(
-          "h3",
-          "illustration-title",
-          artwork.title || "Untitled"
+          "span",
+          "illustration-missing",
+          "Add a valid artwork image path."
         )
       );
+    }
 
-      caption.append(heading);
-
-      const details = [artwork.year, artwork.medium]
+    button.addEventListener("click", () => {
+      const metadata = [artwork.year, artwork.medium]
         .filter(Boolean)
         .join(" / ");
 
-      if (details) {
-        caption.append(
-          createElement("p", "illustration-meta", details)
-        );
+      /*
+        Existing artwork entries work without any new properties.
+        An optional details array overrides this default panel.
+      */
+      const defaultContent = [
+        {
+          type: "image",
+          src: artwork.image,
+          alt: artwork.alt || title,
+          size: "full",
+        },
+      ];
+
+      if (metadata) {
+        defaultContent.push({
+          type: "caption",
+          body: metadata,
+        });
       }
 
       if (artwork.description) {
-        caption.append(
-          createElement(
-            "p",
-            "illustration-description",
-            artwork.description
-          )
-        );
+        defaultContent.push({
+          type: "text",
+          body: artwork.description,
+        });
       }
 
-      figure.append(caption);
-      gallery.append(figure);
+      const details =
+        Array.isArray(artwork.details) && artwork.details.length
+          ? artwork.details
+          : [
+              {
+                title,
+                label: artwork.medium || "ILLUSTRATION",
+                size: "large",
+                content: defaultContent,
+              },
+            ];
+
+      openArtworkInspector(
+        {
+          title,
+          label: metadata || "ILLUSTRATION",
+          width: "full",
+          content: artwork.description
+            ? [
+                {
+                  type: "text",
+                  body: artwork.description,
+                },
+              ]
+            : [
+                {
+                  type: "caption",
+                  body: "Artwork detail",
+                },
+              ],
+          details,
+        },
+        button
+      );
     });
 
-    return gallery;
-  },
+    const caption = createElement(
+      "figcaption",
+      "illustration-caption"
+    );
+
+    const heading = createElement(
+      "div",
+      "illustration-caption-heading"
+    );
+
+    const number = createElement(
+      "span",
+      "illustration-number",
+      String(index + 1).padStart(2, "0")
+    );
+
+    number.setAttribute("aria-hidden", "true");
+
+    heading.append(
+      number,
+      createElement("h3", "illustration-title", title)
+    );
+
+    caption.append(heading);
+
+    const metadata = [artwork.year, artwork.medium]
+      .filter(Boolean)
+      .join(" / ");
+
+    if (metadata) {
+      caption.append(
+        createElement("p", "illustration-meta", metadata)
+      );
+    }
+
+    if (artwork.description) {
+      caption.append(
+        createElement(
+          "p",
+          "illustration-description",
+          artwork.description
+        )
+      );
+    }
+
+    figure.append(button, caption);
+    gallery.append(figure);
+  });
+
+  return gallery;
+},
 },
 
     {
