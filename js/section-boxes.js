@@ -37,6 +37,7 @@ export function installSectionBoxes(registerSection) {
   let frame = 0;
   let animations = new Set();
   let generation = 0;
+   let closing = false;
 
   function element(tag, className = "", text = "") {
     const node = document.createElement(tag);
@@ -599,8 +600,10 @@ export function installSectionBoxes(registerSection) {
   function open(box, opener) {
     if (!(opener instanceof HTMLElement)) return;
 
-    ensureDialog();
-    generation += 1;
+ensureDialog();
+closing = false;
+dialog.classList.remove("is-returning");
+generation += 1;
     const current = generation;
 
     cancelAnimations();
@@ -651,20 +654,126 @@ export function installSectionBoxes(registerSection) {
     });
   }
 
-  function close() {
-    generation += 1;
-    cancelAnimations();
-    endPointer();
+async function close() {
+  if (!dialog?.open || closing) return;
 
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
+  closing = true;
 
-    dialog?.close();
+  const currentGeneration = ++generation;
 
-    if (returnFocus instanceof HTMLElement && returnFocus.isConnected) {
-      returnFocus.focus({ preventScroll: true });
+  cancelAnimations();
+  endPointer();
+
+  if (frame) cancelAnimationFrame(frame);
+  frame = 0;
+
+  dialog.classList.add("is-returning");
+
+  const closingAnimations = [];
+
+  function exitAnimation(node, keyframes, duration, delay = 0) {
+    if (
+      !node ||
+      reducedMotion.matches ||
+      typeof node.animate !== "function"
+    ) {
+      return;
     }
+
+    const animation = node.animate(keyframes, {
+      duration,
+      delay,
+      easing: "cubic-bezier(.65,0,.35,1)",
+      fill: "both",
+    });
+
+    animations.add(animation);
+    closingAnimations.push(animation);
   }
+
+  /*
+    Shrink and fade the panels from their current visual state.
+    Capturing that state avoids jumps if opening was interrupted.
+  */
+  panels.forEach((panel, index) => {
+    const computed = getComputedStyle(panel.node);
+
+    exitAnimation(
+      panel.node,
+      [
+        {
+          transform: computed.transform,
+          opacity: computed.opacity,
+        },
+        {
+          transform: "scale(0.96)",
+          opacity: 0,
+        },
+      ],
+      180,
+      Math.min(index, 3) * 12
+    );
+  });
+
+  /*
+    Retract the connectors toward the selected subsection.
+    The final segment retracts first.
+  */
+  [...lineLayer.querySelectorAll(".inspector-line > span")]
+    .forEach((line, index) => {
+      const computed = getComputedStyle(line);
+      const segment = index % 3;
+
+      exitAnimation(
+        line,
+        [
+          {
+            transform: computed.transform,
+            opacity: computed.opacity,
+          },
+          {
+            transform: "scaleX(0)",
+            opacity: 0,
+          },
+        ],
+        140,
+        (2 - segment) * 18
+      );
+    });
+
+  // Remove the bright source copy as the gallery returns.
+  if (source) {
+    exitAnimation(
+      source,
+      [{ opacity: 1 }, { opacity: 0 }],
+      180,
+      24
+    );
+  }
+
+  try {
+    await Promise.all(
+      closingAnimations.map((animation) => animation.finished)
+    );
+  } catch {
+    // Another opening or cleanup cancelled this closing sequence.
+  }
+
+  if (currentGeneration !== generation) return;
+
+  cancelAnimations();
+
+  dialog.close();
+  dialog.classList.remove("is-returning");
+  closing = false;
+
+  if (
+    returnFocus instanceof HTMLElement &&
+    returnFocus.isConnected
+  ) {
+    returnFocus.focus({ preventScroll: true });
+  }
+}
 
   openInspector = open;
 
