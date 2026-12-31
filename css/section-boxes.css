@@ -729,3 +729,33 @@
 .inspector-v2 .inspector-return {
   z-index: 1000;
 }
+
+/* Let popup artwork grow with the panel width. */
+.inspector-v2 .inspector-panel-body .box-image-block {
+  width: 100%;
+}
+
+.inspector-v2 .inspector-panel-body .box-image {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  height: auto;
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+/* Override the older small/medium/large image-width caps. */
+.inspector-v2 .inspector-panel-body
+.box-image-block[data-size] .box-image {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+}
+
+/* Tall images scroll inside the box, not the whole inspector. */
+.inspector-v2 .inspector-panel-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
