@@ -461,30 +461,32 @@ render({ createElement }) {
     "This is a space for personal interests, things I'm exploring, and projects that don't fit neatly into my engineering work.",
   ],
 },
-      id: "contact",
-      nav: "Contact",
-      title: "Get in touch",
-      type: "links",
-      enabled: true,
-      eyebrow: "Let's connect",
-      message:
-        "Interested in collaborating or chatting about my work? I'd love to hear from you.",
-      links: [
-        {
-          label: "Email me",
-          url: "mailto:you@example.com",
-          primary: true,
-        },
-        {
-          label: "GitHub",
-          url: "https://github.com/YOURUSERNAME",
-        },
-        {
-          label: "LinkedIn",
-          url: "https://www.linkedin.com/in/YOURPROFILE/",
-        },
-      ],
+
+{
+  id: "contact",
+  nav: "Contact",
+  title: "Get in touch",
+  type: "links",
+  enabled: true,
+  eyebrow: "Let's connect",
+  message:
+    "Interested in collaborating or chatting about my work? I'd love to hear from you.",
+  links: [
+    {
+      label: "Email me",
+      url: "mailto:you@example.com",
+      primary: true,
     },
+    {
+      label: "GitHub",
+      url: "https://github.com/YOURUSERNAME",
+    },
+    {
+      label: "LinkedIn",
+      url: "https://www.linkedin.com/in/YOURPROFILE/",
+    },
+  ],
+},
 
     {
       id: "notes",
