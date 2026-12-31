@@ -655,7 +655,7 @@
 
 /* Restore the folder background during inspector dismissal. */
 .box-inspector.inspector-v2.is-returning::backdrop {
-  animation: inspector-backdrop-return 220ms
+  animation: inspector-backdrop-return 480ms
     cubic-bezier(.65, 0, .35, 1) both;
 }
 
