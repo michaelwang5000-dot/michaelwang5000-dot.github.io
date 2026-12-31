@@ -12,7 +12,7 @@ export const assets = {
   diskLight: "assets/FM_Floppy_centered_circle.png",
   logo: "assets/王涛HollowBorderVertical.png",
 
-  headshot: "assets/headshot.jpg",
+  headshot: "assets/headshot.png",
   resume: "assets/resume.pdf",
 
   mcuSchematic: "assets/mcu-schematic.png",
