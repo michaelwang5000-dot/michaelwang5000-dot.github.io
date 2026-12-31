@@ -652,3 +652,25 @@
 .inspector-panel-body {
   background: transparent;
 }
+
+/* Restore the folder background during inspector dismissal. */
+.box-inspector.inspector-v2.is-returning::backdrop {
+  animation: inspector-backdrop-return 220ms
+    cubic-bezier(.65, 0, .35, 1) both;
+}
+
+@keyframes inspector-backdrop-return {
+  from {
+    background-color: rgb(0 0 0 / 78%);
+  }
+
+  to {
+    background-color: rgb(0 0 0 / 0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box-inspector.inspector-v2.is-returning::backdrop {
+    animation: none;
+  }
+}
