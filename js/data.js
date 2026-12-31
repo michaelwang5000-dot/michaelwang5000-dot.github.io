@@ -8,7 +8,6 @@ import { openArtworkInspector } from "./section-boxes.js";
    Missing images leave the disk placeholder / empty logo slot.
    One disk image can serve both themes.
    ========================================================== */
-import { openArtworkInspector } from "./section-boxes.js";
 export const assets = {
   diskDark: "assets/FM_Floppy_centered_circle.png",
   diskLight: "assets/FM_Floppy_centered_circle.png",
@@ -128,8 +127,8 @@ export const SITE = {
     },
 
     {
-  id: "skills",
-  nav: "skills",
+  id: "Skills",
+  nav: "Skills",
   title: "Illustrating",
   type: "custom",
   enabled: true,
