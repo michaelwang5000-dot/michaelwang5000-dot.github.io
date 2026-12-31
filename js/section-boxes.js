@@ -1,11 +1,17 @@
 /* ==========================================================
-   FLEXIBLE SUBSECTIONS AND FOCUSED DETAIL PANELS
+   SUBSECTION INSPECTOR
+
+   - Connects to the clicked subsection.
+   - No synthetic anchor/header box.
+   - Draggable and resizable detail panels.
+   - Background click / Escape returns to the folder.
    ========================================================== */
+
 let openInspector = null;
 
 export function openArtworkInspector(box, opener) {
-  if (typeof openInspector !== "function") {
-    console.warn("The subsection inspector has not been initialized.");
+  if (!openInspector) {
+    console.warn("Install the section-box inspector before opening it.");
     return;
   }
 
@@ -13,22 +19,24 @@ export function openArtworkInspector(box, opener) {
 }
 
 export function installSectionBoxes(registerSection) {
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const sizes = new Set(["small", "medium", "large", "full"]);
+  const reducedMotion = matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  );
 
-  let inspector = null;
-  let scrollArea = null;
-  let board = null;
-  let anchor = null;
-  let connectors = null;
-  let closeButton = null;
+  const validSizes = new Set(["small", "medium", "large", "full"]);
 
-  let animations = new Set();
-  let version = 0;
-  let returnFocus = null;
+  let dialog;
+  let scroll;
+  let canvas;
+  let source;
+  let lineLayer;
+  let returnFocus;
+  let sourceBounds;
+  let panels = [];
   let drag = null;
-  let resizeObserver = null;
-  let layoutFrame = 0;
+  let frame = 0;
+  let animations = new Set();
+  let generation = 0;
 
   function element(tag, className = "", text = "") {
     const node = document.createElement(tag);
@@ -37,72 +45,48 @@ export function installSectionBoxes(registerSection) {
     return node;
   }
 
-  function imageUrl(value) {
+  function safeImage(value) {
     if (typeof value !== "string" || !value.trim()) return null;
 
     try {
       const url = new URL(value, document.baseURI);
-      return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+
+      return ["http:", "https:"].includes(url.protocol)
+        ? url.href
+        : null;
     } catch {
       return null;
     }
   }
 
-  function stopAnimations() {
+  function cancelAnimations() {
     animations.forEach((animation) => animation.cancel());
     animations.clear();
   }
 
-  /*
-    Smooth movement, followed by one tiny opacity dip.
-    No positional jitter or repeated flashing.
-  */
-  function animate(node, from, to, duration = 220, delay = 0) {
-    if (reducedMotion.matches || !node.animate) return null;
+  function animate(node, frames, delay = 0) {
+    if (reducedMotion.matches || !node.animate) return;
 
-    const animation = node.animate(
-      [
-        {
-          ...from,
-          offset: 0,
-          easing: "cubic-bezier(.16,1,.3,1)",
-        },
-        {
-          ...to,
-          opacity: 1,
-          offset: 0.86,
-          easing: "steps(1,end)",
-        },
-        {
-          ...to,
-          opacity: 0.82,
-          offset: 0.94,
-          easing: "steps(1,end)",
-        },
-        {
-          ...to,
-          opacity: 1,
-          offset: 1,
-        },
-      ],
-      { duration, delay, fill: "both" }
-    );
+    const animation = node.animate(frames, {
+      duration: 220,
+      delay,
+      easing: "cubic-bezier(.16,1,.3,1)",
+      fill: "both",
+    });
 
     animations.add(animation);
 
     animation.finished.then(() => {
       animations.delete(animation);
       animation.cancel();
-    }).catch(() => animations.delete(animation));
-
-    return animation;
+    }).catch(() => {
+      animations.delete(animation);
+    });
   }
 
   function renderBlocks(blocks, target) {
-    const content = Array.isArray(blocks) ? blocks : [];
-
-    content.forEach((block) => {
-      if (!block || typeof block !== "object") return;
+    (Array.isArray(blocks) ? blocks : []).forEach((block) => {
+      if (!block) return;
 
       if (block.type === "text") {
         target.append(element("p", "box-text", block.body));
@@ -116,9 +100,12 @@ export function installSectionBoxes(registerSection) {
 
       if (block.type === "image") {
         const figure = element("figure", "box-image-block");
-        figure.dataset.size = sizes.has(block.size) ? block.size : "full";
 
-        const url = imageUrl(block.src);
+        figure.dataset.size = validSizes.has(block.size)
+          ? block.size
+          : "full";
+
+        const url = safeImage(block.src);
 
         if (url) {
           const image = element("img", "box-image");
@@ -138,7 +125,7 @@ export function installSectionBoxes(registerSection) {
           figure.append(image);
         } else {
           figure.append(
-            element("p", "box-caption", "Add a valid image path.")
+            element("p", "box-caption", "Invalid image path")
           );
         }
 
@@ -153,9 +140,9 @@ export function installSectionBoxes(registerSection) {
     });
   }
 
-  function makeBox(box, interactive = true) {
-    const article = element("article", "subsection-box");
-    article.dataset.width = box.width === "full" ? "full" : "half";
+  function makeSubsection(box, interactive = true) {
+    const card = element("article", "subsection-box");
+    card.dataset.width = box.width === "full" ? "full" : "half";
 
     const header = element("header", "subsection-header");
 
@@ -163,238 +150,354 @@ export function installSectionBoxes(registerSection) {
       header.append(element("span", "subsection-tag", box.label));
     }
 
-    header.append(element("h3", "subsection-title", box.title || "Untitled"));
+    header.append(
+      element("h3", "subsection-title", box.title || "Untitled")
+    );
 
     const content = element("div", "subsection-content");
     renderBlocks(box.content, content);
+    card.append(header, content);
 
-    article.append(header, content);
-
-    const details = Array.isArray(box.details) ? box.details : [];
-
-    if (interactive && details.length) {
-      article.classList.add("has-details");
-      article.tabIndex = 0;
-      article.setAttribute("aria-haspopup", "dialog");
+    if (
+      interactive &&
+      Array.isArray(box.details) &&
+      box.details.length
+    ) {
+      card.tabIndex = 0;
+      card.classList.add("has-details");
+      card.setAttribute("aria-haspopup", "dialog");
 
       const actions = element("div", "subsection-actions");
       const button = element("button", "subsection-open", "Inspect");
       button.type = "button";
       actions.append(button);
-      article.append(actions);
+      card.append(actions);
 
-      article.addEventListener("click", (event) => {
+      card.addEventListener("click", (event) => {
         if (
           event.target.closest("a, input, textarea, select") ||
           window.getSelection()?.toString()
         ) return;
 
-        open(box, article);
+        open(box, card);
       });
 
-      article.addEventListener("keydown", (event) => {
+      card.addEventListener("keydown", (event) => {
         if (
-          event.target === article &&
-          (event.key === "Enter" || event.key === " ")
+          event.target === card &&
+          ["Enter", " "].includes(event.key)
         ) {
           event.preventDefault();
-          open(box, article);
+          open(box, card);
         }
       });
     }
 
-    return article;
+    return card;
   }
 
-  function ensureInspector() {
-    if (inspector) return;
+  function ensureDialog() {
+    if (dialog) return;
 
-    inspector = element("dialog", "box-inspector");
-    inspector.setAttribute("aria-labelledby", "box-inspector-title");
+    dialog = element("dialog", "box-inspector inspector-v2");
+    dialog.setAttribute("aria-label", "Subsection details");
 
-    const shell = element("div", "box-inspector-shell");
-    const toolbar = element("div", "box-inspector-toolbar");
+    const closeButton = element(
+      "button",
+      "inspector-return",
+      "Return to folder"
+    );
 
-    const title = element("p", "", "Subsection detail");
-    title.id = "box-inspector-title";
-
-    closeButton = element("button", "box-inspector-close", "Return to folder");
     closeButton.type = "button";
     closeButton.addEventListener("click", close);
 
-    toolbar.append(title, closeButton);
+    scroll = element("div", "inspector-scroll");
+    canvas = element("div", "inspector-canvas");
+    lineLayer = element("div", "inspector-lines");
+    lineLayer.setAttribute("aria-hidden", "true");
 
-    scrollArea = element("div", "box-inspector-scroll");
-    anchor = element("div", "box-inspector-anchor");
-    board = element("div", "box-detail-board");
-    connectors = element("div", "box-connector-layer");
-    connectors.setAttribute("aria-hidden", "true");
+    scroll.append(canvas);
+    dialog.append(scroll, lineLayer, closeButton);
+    document.body.append(dialog);
 
-    scrollArea.append(connectors, anchor, board);
-    shell.append(toolbar, scrollArea);
-    inspector.append(shell);
-    document.body.append(inspector);
-
-    inspector.addEventListener("cancel", (event) => {
+    dialog.addEventListener("cancel", (event) => {
       event.preventDefault();
       close();
     });
 
-    inspector.addEventListener("click", (event) => {
-      if (event.target === inspector) close();
+    /*
+      All empty areas act as the dimmed background.
+      Clicks inside a detail panel do not close the inspector.
+    */
+    dialog.addEventListener("click", (event) => {
+      if (event.target.closest(".inspector-panel, .inspector-return")) {
+        return;
+      }
+
+      close();
     });
 
-    inspector.addEventListener("close", () => {
-      stopAnimations();
-      endDrag();
-    });
+    scroll.addEventListener("scroll", scheduleLines, { passive: true });
 
-    scrollArea.addEventListener("scroll", scheduleLines, { passive: true });
-    window.addEventListener("resize", scheduleLines);
+    window.addEventListener("pointermove", pointerMove);
+    window.addEventListener("pointerup", endPointer);
+    window.addEventListener("pointercancel", endPointer);
+    window.addEventListener("blur", endPointer);
 
-    window.addEventListener("pointermove", moveDrag);
-    window.addEventListener("pointerup", endDrag);
-    window.addEventListener("pointercancel", endDrag);
-    window.addEventListener("blur", endDrag);
-
-    if ("ResizeObserver" in window) {
-      resizeObserver = new ResizeObserver(scheduleLines);
-      resizeObserver.observe(board);
-      resizeObserver.observe(anchor);
-    }
-
-    reducedMotion.addEventListener("change", () => {
-      stopAnimations();
+    window.addEventListener("resize", () => {
+      if (!dialog.open) return;
+      fitPanels();
       scheduleLines();
     });
   }
 
-  function makeDetail(detail, index) {
-    const panel = element("article", "box-detail-panel");
-    panel.dataset.size = sizes.has(detail.size) ? detail.size : "medium";
+  function viewportWidth() {
+    return Math.max(200, document.documentElement.clientWidth);
+  }
 
-    const header = element(
-      "header",
-      "subsection-header box-detail-header"
+  function initialWidth(size) {
+    const widths = {
+      small: 260,
+      medium: 360,
+      large: 520,
+      full: 720,
+    };
+
+    return Math.min(
+      widths[size] || 360,
+      viewportWidth() - 32
+    );
+  }
+
+  function overlaps(a, b, gap = 16) {
+    return (
+      a.x < b.x + b.width + gap &&
+      a.x + a.width + gap > b.x &&
+      a.y < b.y + b.height + gap &&
+      a.y + a.height + gap > b.y
+    );
+  }
+
+  function positionPanel(panel) {
+    panel.node.style.left = `${panel.x}px`;
+    panel.node.style.top = `${panel.y}px`;
+    panel.node.style.width = `${panel.width}px`;
+    panel.node.style.height = `${panel.height}px`;
+  }
+
+  /*
+    Reserve the clicked subsection's location.
+    Place new boxes to its left where possible, otherwise below.
+  */
+  function arrangePanels() {
+    const placed = [];
+    const reserved = {
+      x: sourceBounds.left,
+      y: sourceBounds.top,
+      width: sourceBounds.width,
+      height: sourceBounds.height,
+    };
+
+    panels.forEach((panel) => {
+      panel.x = 16;
+      panel.y = Math.max(64, sourceBounds.top);
+
+      let attempts = 0;
+
+      while (
+        overlaps(panel, reserved) ||
+        placed.some((other) => overlaps(panel, other))
+      ) {
+        panel.y += 24;
+        attempts += 1;
+        if (attempts > 1500) break;
+      }
+
+      positionPanel(panel);
+      placed.push(panel);
+    });
+
+    updateCanvas();
+  }
+
+  function updateCanvas() {
+    const bottom = Math.max(
+      innerHeight,
+      sourceBounds.top + sourceBounds.height + 32,
+      ...panels.map((panel) => panel.y + panel.height + 32)
     );
 
-    header.tabIndex = 0;
-    header.setAttribute(
+    canvas.style.height = `${bottom}px`;
+  }
+
+  function fitPanels() {
+    panels.forEach((panel) => {
+      panel.width = Math.min(panel.width, viewportWidth() - 32);
+      panel.x = Math.max(
+        16,
+        Math.min(panel.x, viewportWidth() - panel.width - 16)
+      );
+      positionPanel(panel);
+    });
+
+    updateCanvas();
+  }
+
+  function makePanel(detail, index) {
+    const node = element("article", "inspector-panel");
+    const header = element("header", "inspector-panel-header");
+
+    const grip = element(
+      "button",
+      "inspector-drag-grip",
+      detail.title || "Detail"
+    );
+
+    grip.type = "button";
+    grip.setAttribute(
       "aria-label",
-      `${detail.title || "Detail panel"}. Drag to rearrange. Use arrow keys to move between layout slots.`
+      `Move ${detail.title || "detail panel"}. Use arrow keys to reposition.`
     );
 
-    if (detail.label) {
-      header.append(element("span", "subsection-tag", detail.label));
-    }
+    const body = element("div", "inspector-panel-body");
+    renderBlocks(detail.content, body);
 
-    header.append(
-      element("h3", "subsection-title", detail.title || "Detail")
+    const resize = element("button", "inspector-resize-grip");
+    resize.type = "button";
+
+    resize.setAttribute(
+      "aria-label",
+      `Resize ${detail.title || "detail panel"}. Use arrow keys to resize.`
     );
 
-    const content = element("div", "box-detail-content");
-    content.dataset.reference =
-      `FILE / ${String(index + 1).padStart(2, "0")}`;
+    header.append(grip);
+    node.append(header, body, resize);
 
-    renderBlocks(detail.content, content);
-    panel.append(header, content);
+    const panel = {
+      node,
+      x: 16,
+      y: 64,
+      width: initialWidth(detail.size),
+      height: Math.min(620, Math.max(280, innerHeight * 0.68)),
+    };
 
-    header.addEventListener("pointerdown", (event) => {
+    function begin(event, mode) {
       if (!event.isPrimary || event.button !== 0) return;
 
       event.preventDefault();
-      endDrag();
+      endPointer();
 
       drag = {
         panel,
-        header,
-        id: event.pointerId,
+        mode,
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        x: panel.x,
+        y: panel.y,
+        width: panel.width,
+        height: panel.height,
+        handle: event.currentTarget,
       };
 
-      panel.classList.add("is-dragging");
-      header.focus({ preventScroll: true });
+      node.classList.add("is-moving");
+      event.currentTarget.focus({ preventScroll: true });
 
       try {
-        header.setPointerCapture(event.pointerId);
+        event.currentTarget.setPointerCapture(event.pointerId);
       } catch {
-        // Window listeners still handle pointer movement.
+        // Window listeners continue the interaction.
       }
-    });
+    }
 
-    header.addEventListener("keydown", (event) => {
-      const panels = [...board.children];
-      const current = panels.indexOf(panel);
+    grip.addEventListener("pointerdown", (event) => begin(event, "move"));
+    resize.addEventListener("pointerdown", (event) => begin(event, "resize"));
 
-      const backward = ["ArrowLeft", "ArrowUp"].includes(event.key);
-      const forward = ["ArrowRight", "ArrowDown"].includes(event.key);
-
-      if (!backward && !forward) return;
-
+    function keyboard(event, mode) {
+      if (!event.key.startsWith("Arrow")) return;
       event.preventDefault();
 
-      if (backward && current > 0) {
-        board.insertBefore(panel, panels[current - 1]);
-      } else if (forward && current < panels.length - 1) {
-        panels[current + 1].after(panel);
+      const step = event.shiftKey ? 48 : 16;
+      const dx = event.key === "ArrowRight"
+        ? step
+        : event.key === "ArrowLeft" ? -step : 0;
+      const dy = event.key === "ArrowDown"
+        ? step
+        : event.key === "ArrowUp" ? -step : 0;
+
+      if (mode === "move") {
+        panel.x = Math.max(
+          16,
+          Math.min(panel.x + dx, viewportWidth() - panel.width - 16)
+        );
+        panel.y = Math.max(16, panel.y + dy);
+      } else {
+        panel.width = Math.max(
+          200,
+          Math.min(panel.width + dx, viewportWidth() - panel.x - 16)
+        );
+        panel.height = Math.max(180, panel.height + dy);
       }
 
-      header.focus({ preventScroll: true });
+      positionPanel(panel);
+      updateCanvas();
       scheduleLines();
-    });
+    }
 
+    grip.addEventListener("keydown", (event) => keyboard(event, "move"));
+    resize.addEventListener("keydown", (event) => keyboard(event, "resize"));
+
+    node.dataset.panelNumber = String(index + 1);
     return panel;
   }
 
-  function moveDrag(event) {
-    if (!drag || event.pointerId !== drag.id) return;
+  function pointerMove(event) {
+    if (!drag || event.pointerId !== drag.pointerId) return;
 
-    const target = document.elementsFromPoint(
-      event.clientX,
-      event.clientY
-    ).map((node) => node.closest?.(".box-detail-panel"))
-      .find((panel) => panel && panel !== drag.panel);
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    const panel = drag.panel;
 
-    if (!target || !board.contains(target)) return;
+    if (drag.mode === "move") {
+      panel.x = Math.max(
+        16,
+        Math.min(drag.x + dx, viewportWidth() - panel.width - 16)
+      );
 
-    const bounds = target.getBoundingClientRect();
-    const after = event.clientY > bounds.top + bounds.height / 2;
+      panel.y = Math.max(16, drag.y + dy);
+    } else {
+      panel.width = Math.max(
+        200,
+        Math.min(drag.width + dx, viewportWidth() - panel.x - 16)
+      );
 
-    if (after) target.after(drag.panel);
-    else board.insertBefore(drag.panel, target);
+      panel.height = Math.max(180, drag.height + dy);
+    }
 
+    positionPanel(panel);
+    updateCanvas();
     scheduleLines();
   }
 
-  function endDrag() {
+  function endPointer() {
     if (!drag) return;
 
     const previous = drag;
     drag = null;
 
-    previous.panel.classList.remove("is-dragging");
+    previous.panel.node.classList.remove("is-moving");
 
     try {
-      if (previous.header.hasPointerCapture(previous.id)) {
-        previous.header.releasePointerCapture(previous.id);
+      if (previous.handle.hasPointerCapture(previous.pointerId)) {
+        previous.handle.releasePointerCapture(previous.pointerId);
       }
     } catch {
-      // Capture may already be released.
+      // Pointer capture may already be released.
     }
-
-    scheduleLines();
   }
 
-  function scheduleLines() {
-    if (!inspector?.open || layoutFrame) return;
-
-    layoutFrame = requestAnimationFrame(() => {
-      layoutFrame = 0;
-      drawLines(false);
-    });
-  }
-
-  function segment(x1, y1, x2, y2, replay, delay) {
-    const outer = element("div", "box-connector-segment");
+  function addLine(x1, y1, x2, y2, replay, delay) {
+    const outer = element("div", "inspector-line");
     const inner = element("span");
 
     const dx = x2 - x1;
@@ -406,109 +509,165 @@ export function installSectionBoxes(registerSection) {
     outer.style.rotate = `${Math.atan2(dy, dx) * 180 / Math.PI}deg`;
 
     outer.append(inner);
-    connectors.append(outer);
+    lineLayer.append(outer);
 
     if (replay) {
       animate(
         inner,
-        { transform: "scaleX(0)" },
-        { transform: "scaleX(1)" },
-        180,
+        [
+          { transform: "scaleX(0)", offset: 0 },
+          { transform: "scaleX(1)", offset: 0.9 },
+          { transform: "scaleX(1)", opacity: 0.8, offset: 0.95 },
+          { transform: "scaleX(1)", opacity: 1, offset: 1 },
+        ],
         delay
       );
     }
   }
 
-  function drawLines(replay) {
-    if (!inspector?.open) return;
+  function drawLines(replay = false) {
+    if (!dialog?.open || !source) return;
 
-    connectors.replaceChildren();
+    lineLayer.replaceChildren();
 
-    const origin = scrollArea.getBoundingClientRect();
-    const initial = anchor.getBoundingClientRect();
-    const offsetY = scrollArea.scrollTop;
+    const origin = source.getBoundingClientRect();
 
-    [...board.children].forEach((panel, index) => {
-      const bounds = panel.getBoundingClientRect();
+    panels.forEach((panel, index) => {
+      const bounds = panel.node.getBoundingClientRect();
 
-      const startX = initial.left - origin.left + initial.width / 2;
-      const startY = initial.bottom - origin.top + offsetY - 14;
+      const left = bounds.left + bounds.width / 2 < origin.left + origin.width / 2;
 
-      const endX = bounds.left - origin.left + Math.min(36, bounds.width / 2);
-      const endY = bounds.top - origin.top + offsetY + 24;
+      const startX = left ? origin.left : origin.right;
+      const startY = origin.top + origin.height / 2;
 
-      const direction = endX >= startX ? 1 : -1;
-      const firstX = startX + direction * 28;
-      const lastX = endX - direction * 24;
+      const endX = left ? bounds.right : bounds.left;
+      const endY = bounds.top + 24;
+
+      const direction = left ? -1 : 1;
+      const elbow1 = startX + direction * 24;
+      const elbow2 = endX - direction * 24;
 
       /*
-        Exactly three segments:
-        horizontal → slanted → horizontal.
+        Source card → horizontal → diagonal → horizontal → panel.
       */
-      segment(startX, startY, firstX, startY, replay, 60 + index * 10);
-      segment(firstX, startY, lastX, endY, replay, 95 + index * 10);
-      segment(lastX, endY, endX, endY, replay, 130 + index * 10);
+      addLine(startX, startY, elbow1, startY, replay, index * 10);
+      addLine(elbow1, startY, elbow2, endY, replay, 25 + index * 10);
+      addLine(elbow2, endY, endX, endY, replay, 50 + index * 10);
     });
   }
 
+  function scheduleLines() {
+    if (!dialog?.open || frame) return;
+
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      drawLines(false);
+    });
+  }
+
+  function copySource(opener) {
+    const card = opener.closest(
+      ".illustration-card, .subsection-box, .card"
+    ) || opener;
+
+    sourceBounds = card.getBoundingClientRect();
+
+    source = card.cloneNode(true);
+    source.classList.add("inspector-source");
+
+    /*
+      Remove duplicate ids and disable interactions in the visual copy.
+      The original remains the focus-restoration target.
+    */
+    source.removeAttribute("id");
+    source.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+    source.inert = true;
+    source.setAttribute("aria-hidden", "true");
+
+    Object.assign(source.style, {
+      position: "absolute",
+      left: `${sourceBounds.left}px`,
+      top: `${sourceBounds.top}px`,
+      width: `${sourceBounds.width}px`,
+      height: `${sourceBounds.height}px`,
+      margin: "0",
+    });
+
+    canvas.append(source);
+  }
+
   function open(box, opener) {
-    ensureInspector();
+    if (!(opener instanceof HTMLElement)) return;
 
-    const currentVersion = ++version;
-    stopAnimations();
-    endDrag();
+    ensureDialog();
+    generation += 1;
+    const current = generation;
 
-    if (layoutFrame) cancelAnimationFrame(layoutFrame);
-    layoutFrame = 0;
+    cancelAnimations();
+    endPointer();
+
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
 
     returnFocus = opener;
+    canvas.replaceChildren();
+    lineLayer.replaceChildren();
+    panels = [];
 
-    anchor.replaceChildren(makeBox(box, false));
+    copySource(opener);
 
     const details = Array.isArray(box.details) ? box.details : [];
-    board.replaceChildren(
-      ...details.map((detail, index) => makeDetail(detail, index))
-    );
 
-    document.getElementById("box-inspector-title").textContent =
-      box.title || "Subsection detail";
+    panels = details.map((detail, index) => {
+      const panel = makePanel(detail, index);
+      canvas.append(panel.node);
+      return panel;
+    });
 
-    if (!inspector.open) inspector.showModal();
+    if (!dialog.open) dialog.showModal();
 
-    scrollArea.scrollTop = 0;
-    closeButton.focus({ preventScroll: true });
+    scroll.scrollTop = 0;
+    arrangePanels();
 
-    [...board.children].forEach((panel, index) => {
+    dialog.querySelector(".inspector-return").focus({
+      preventScroll: true,
+    });
+
+    panels.forEach((panel, index) => {
       animate(
-        panel,
-        { transform: "scale(0.92)", opacity: 0 },
-        { transform: "scale(1)", opacity: 1 },
-        220,
+        panel.node,
+        [
+          { transform: "scale(0.92)", opacity: 0, offset: 0 },
+          { transform: "scale(1)", opacity: 1, offset: 0.9 },
+          { transform: "scale(1)", opacity: 0.9, offset: 0.95 },
+          { transform: "scale(1)", opacity: 1, offset: 1 },
+        ],
         Math.min(index, 3) * 15
       );
     });
 
     requestAnimationFrame(() => {
-      if (currentVersion !== version || !inspector.open) return;
-      drawLines(true);
+      if (generation === current && dialog.open) drawLines(true);
     });
   }
 
   function close() {
-    version += 1;
-    stopAnimations();
-    endDrag();
+    generation += 1;
+    cancelAnimations();
+    endPointer();
 
-    if (layoutFrame) cancelAnimationFrame(layoutFrame);
-    layoutFrame = 0;
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
 
-    inspector?.close();
+    dialog?.close();
 
     if (returnFocus instanceof HTMLElement && returnFocus.isConnected) {
       returnFocus.focus({ preventScroll: true });
     }
   }
-openInspector = open;
+
+  openInspector = open;
+
   registerSection("boxes", (section) => {
     const wrapper = element("div", "subsection-grid");
     const grid = element("div", "subsection-grid-inner");
@@ -518,7 +677,7 @@ openInspector = open;
     if (!boxes.length) {
       grid.append(element("p", "box-empty", "No subsections added yet."));
     } else {
-      boxes.forEach((box) => grid.append(makeBox(box)));
+      boxes.forEach((box) => grid.append(makeSubsection(box)));
     }
 
     wrapper.append(grid);
