@@ -1,6 +1,7 @@
 import { SITE, assets } from "./data.js";
 import { GUI } from "./gui-config.js";
 import { instrumentSequence } from "./instrument-sequence.js";
+import { installSectionBoxes } from "./section-boxes.js";
 /* ==========================================================
    1. HELPERS
    ========================================================== */
@@ -1599,4 +1600,5 @@ function initialize() {
   }
 }
 
+installSectionBoxes(registerSection);
 initialize();
