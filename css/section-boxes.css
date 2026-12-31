@@ -424,3 +424,216 @@
     background: CanvasText;
   }
 }
+
+/* ==========================================================
+   INSPECTOR V2
+   Original clicked subsection + freely movable detail panels.
+   ========================================================== */
+
+.box-inspector.inspector-v2 {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  color: var(--cream);
+}
+
+.box-inspector.inspector-v2::backdrop {
+  background: rgb(0 0 0 / 78%);
+}
+
+.inspector-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.inspector-canvas {
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+}
+
+/* Bright visual copy at the original subsection position. */
+.inspector-source {
+  z-index: 2;
+  pointer-events: none;
+  opacity: 1 !important;
+  filter: none !important;
+  overflow: hidden;
+  outline: 1px solid var(--accent);
+  background: var(--charcoal);
+}
+
+.inspector-source img {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+.inspector-return {
+  position: absolute;
+  top: 12px;
+  right: 20px;
+  z-index: 8;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent);
+  background: var(--black);
+  color: var(--cream);
+  font: inherit;
+  cursor: pointer;
+}
+
+.inspector-panel {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  min-height: 180px;
+  border: 1px solid var(--accent);
+  background: rgb(26 21 17 / 97%);
+  color: var(--cream);
+  transform-origin: center;
+}
+
+.inspector-panel.is-moving {
+  z-index: 6;
+  outline: 1px solid var(--cream);
+}
+
+/*
+  Compact drag bar instead of the previous large amber header.
+*/
+.inspector-panel-header {
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--line);
+}
+
+.inspector-drag-grip {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--charcoal);
+  color: var(--cream);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.inspector-drag-grip::before {
+  content: "⋮⋮";
+  margin-right: 12px;
+  color: var(--accent);
+}
+
+.inspector-drag-grip:active {
+  cursor: grabbing;
+}
+
+.inspector-panel-body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.inspector-panel-body > :last-child {
+  margin-bottom: 0;
+}
+
+.inspector-panel-body .box-image {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* A real pointer and keyboard resize control. */
+.inspector-resize-grip {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  z-index: 7;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  background: transparent;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.inspector-resize-grip::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 12px;
+  height: 12px;
+  border-right: 1px solid var(--accent);
+  border-bottom: 1px solid var(--accent);
+}
+
+.inspector-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.inspector-line {
+  position: absolute;
+  height: 1px;
+  transform-origin: left center;
+}
+
+.inspector-line > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.inspector-drag-grip:focus-visible,
+.inspector-resize-grip:focus-visible,
+.inspector-return:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector-panel {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .inspector-source,
+  .inspector-panel,
+  .inspector-return {
+    border-color: CanvasText;
+  }
+
+  .inspector-line > span {
+    background: CanvasText;
+  }
+}
