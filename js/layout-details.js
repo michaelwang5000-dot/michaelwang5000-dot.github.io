@@ -145,25 +145,99 @@ function initializePageDetails() {
     animations = [];
   }
 
-function play(element, frames, delay = 0, time = 260) {
-  if (reducedMotion.matches || !element.animate) return;
+function play(element, frames, delay = 0, time = 700) {
+  if (
+    reducedMotion.matches ||
+    !element ||
+    typeof element.animate !== "function"
+  ) {
+    return;
+  }
 
-  const sequence = instrumentSequence(frames, time);
+  /*
+    Some existing callers request 120–150ms.
+    Override that minimum so margin movement remains visible.
+  */
+  const totalDuration = Math.max(650, Number(time) || 700);
+  const staggerDelay = Math.max(0, Number(delay) || 0) * 3;
 
-  const animation = element.animate(sequence.frames, {
-    duration: sequence.duration,
-    delay,
-    easing: "linear",
-    fill: "both",
-  });
+  const first = { ...frames[0] };
+  const last = { ...frames[frames.length - 1] };
+
+  delete first.offset;
+  delete last.offset;
+
+  const computedOpacity = parseFloat(
+    getComputedStyle(element).opacity
+  );
+
+  const finalOpacity = Number.isFinite(Number(last.opacity))
+    ? Number(last.opacity)
+    : Number.isFinite(computedOpacity)
+      ? computedOpacity
+      : 1;
+
+  /*
+    Smooth drawing occupies almost the entire animation.
+    At the end, one quick opacity dip gives a signal-acquisition
+    flick without moving the line out of alignment.
+  */
+  const movementEnd = 1 - 70 / totalDuration;
+  const flickStart = 1 - 40 / totalDuration;
+  const flickEnd = 1 - 20 / totalDuration;
+
+  const animation = element.animate(
+    [
+      {
+        ...first,
+        opacity: finalOpacity,
+        offset: 0,
+        easing: "cubic-bezier(.16,1,.3,1)",
+      },
+      {
+        ...last,
+        opacity: finalOpacity,
+        offset: movementEnd,
+        easing: "linear",
+      },
+      {
+        ...last,
+        opacity: finalOpacity,
+        offset: flickStart,
+        easing: "steps(1,end)",
+      },
+      {
+        ...last,
+        opacity: finalOpacity * 0.55,
+        offset: flickEnd,
+        easing: "steps(1,end)",
+      },
+      {
+        ...last,
+        opacity: finalOpacity,
+        offset: 1,
+      },
+    ],
+    {
+      duration: totalDuration,
+      delay: staggerDelay,
+      easing: "linear",
+      fill: "both",
+    }
+  );
 
   animations.push(animation);
 
   animation.finished.then(() => {
-    animations = animations.filter((item) => item !== animation);
+    animations = animations.filter(
+      (item) => item !== animation
+    );
+
     animation.cancel();
   }).catch(() => {
-    animations = animations.filter((item) => item !== animation);
+    animations = animations.filter(
+      (item) => item !== animation
+    );
   });
 }
 
