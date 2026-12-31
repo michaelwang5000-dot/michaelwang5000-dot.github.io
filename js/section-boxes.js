@@ -69,7 +69,7 @@ export function installSectionBoxes(registerSection) {
     if (reducedMotion.matches || !node.animate) return;
 
     const animation = node.animate(frames, {
-      duration: 220,
+      duration: 450,
       delay,
       easing: "cubic-bezier(.16,1,.3,1)",
       fill: "both",
@@ -551,9 +551,26 @@ export function installSectionBoxes(registerSection) {
       /*
         Source card → horizontal → diagonal → horizontal → panel.
       */
-      addLine(startX, startY, elbow1, startY, replay, index * 10);
-      addLine(elbow1, startY, elbow2, endY, replay, 25 + index * 10);
-      addLine(elbow2, endY, endX, endY, replay, 50 + index * 10);
+      addLine(
+  startX, startY,
+  elbow1, startY,
+  replay,
+  index * 25
+);
+
+addLine(
+  elbow1, startY,
+  elbow2, endY,
+  replay,
+  100 + index * 25
+);
+
+addLine(
+  elbow2, endY,
+  endX, endY,
+  replay,
+  200 + index * 25
+);
     });
   }
 
@@ -710,7 +727,7 @@ async function close() {
           opacity: 0,
         },
       ],
-      180,
+      400,
       Math.min(index, 3) * 12
     );
   });
@@ -736,7 +753,7 @@ async function close() {
             opacity: 0,
           },
         ],
-        140,
+        320,
         (2 - segment) * 18
       );
     });
@@ -746,7 +763,7 @@ async function close() {
     exitAnimation(
       source,
       [{ opacity: 1 }, { opacity: 0 }],
-      180,
+      400,
       24
     );
   }
